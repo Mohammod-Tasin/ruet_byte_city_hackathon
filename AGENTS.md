@@ -10,7 +10,7 @@
 ## Stack
 Python 3.12 · FastAPI · uvicorn (ONE worker, all state in memory) · httpx · pytest. Deploy = Docker on Tasin's VPS.
 - Run:  `uvicorn app.main:app --host 127.0.0.1 --port 8000`   (127.0.0.1, never localhost: IPv6 adds ~2 s on Windows)
-- Live: `https://api.bitecity.shikhor.net`  (`/health`, `/docs`). Every merge to `main` deploys automatically (~1 min).
+- Live: `https://api.bitecity.shikhor.net`  (`/health`, `/docs`). Deploys are manual via `/opt/bytecity/deploy.sh` on the VPS.
 
 ## Ownership — edit ONLY your files
 | File | Owner |

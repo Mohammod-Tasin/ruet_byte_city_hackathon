@@ -8,6 +8,10 @@ the facts they read. The fraud rules arrive as **plain English** and are compile
 - Live: <https://api.bitecity.shikhor.net> (`POST /decide`, `GET /health`, Swagger at `/docs`)
 - Spec: `docs/` (Problem Statement, Rule Language, Night 0). `PLAN.md` = architecture and status, `DECISIONS.md` = how we read ambiguous spec points.
 
+## Tech stack
+
+Python 3.12 · FastAPI · uvicorn (one worker, all state in memory) · httpx · pytest · Docker + Caddy (HTTPS) on a VPS.
+
 ## Architecture
 
 ```
@@ -75,11 +79,11 @@ Docker image (`Dockerfile`, Python 3.12-slim, one uvicorn worker) run with `dock
 (TLS, reverse proxy to the `bytecity_net` network). `.env` holds the keys; `./data` is mounted at `/app/data` for the
 compile cache. Deployment is **manual**: run `/opt/bytecity/deploy.sh` on the VPS (merging to `main` does not deploy).
 
-## AI tools used
+## AI models and coding assistants used
 
-- **Claude Code** (including parallel subagents) — implementation, tests, red-team reviews.
+- **Claude Code** (Claude Opus / Sonnet, including parallel subagents) — development: implementation, tests, red-team reviews, audits.
 - **Claude chat** — planning and the architecture / task split. **T3 Code** and **Puku** — coding assistance by teammates.
-- **Runtime LLMs** (rule compilation only, not decisions): Google Gemini flash models (primary), Cerebras `qwen-3.8-27b` (fallback).
+- **Runtime rule compiler** (rule compilation only, not decisions): Google Gemini 3.6 / 3.5 Flash (primary), Cerebras `qwen-3.8-27b` (fallback).
   Decisions themselves are deterministic code.
 
 ## Team

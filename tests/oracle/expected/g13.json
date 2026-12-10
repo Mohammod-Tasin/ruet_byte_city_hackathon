@@ -1,0 +1,718 @@
+{
+ "night": "G-13",
+ "title": "Rules update with holds",
+ "mechanic": "holds then RULES_UPDATE changing rule set, hold capacity unaffected",
+ "path": "main",
+ "rules_used": [
+  "01_not_over_group"
+ ],
+ "format_notes": "Same as Night 0 / tests/nights. No expected bodies: events + delivery waves only. deliveries in seq order; waves[] gives SEND order.",
+ "open_questions": [],
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ]
+  }
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:02+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 2,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-131",
+       "customer_id": "C-131",
+       "balance": 900000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-01_not_over_group",
+        "priority": 10,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:02+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 7000,
+    "rail": "RTGS",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1301",
+     "bank": "Eastern Bank",
+     "name": "Payee 1",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 893000,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 3,
+    "received_at": "2026-12-10T22:45:02+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 7100,
+    "rail": "RTGS",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1302",
+     "bank": "Eastern Bank",
+     "name": "Payee 2",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 885900,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 4,
+    "received_at": "2026-12-10T22:50:02+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 7200,
+    "rail": "RTGS",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1303",
+     "bank": "Eastern Bank",
+     "name": "Payee 3",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 878700,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 5,
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-11_empty_all",
+       "priority": 10,
+       "enabled": true,
+       "text": "When all of an empty list of conditions are met, which is always true, approve it with no fraud reason and don't check any further rules."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 6,
+    "received_at": "2026-12-10T23:00:02+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 7300,
+    "rail": "RTGS",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1304",
+     "bank": "Eastern Bank",
+     "name": "Payee 4",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [
+     "R-11_empty_all"
+    ],
+    "actions": [],
+    "balance_after": 871400,
+    "facts": {},
+    "explanation": "APPROVE by ['R-11_empty_all']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 7,
+    "received_at": "2026-12-10T23:05:02+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 2,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 8,
+    "received_at": "2026-12-10T23:10:02+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-3",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-01_not_over_group",
+       "priority": 10,
+       "enabled": true,
+       "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+      },
+      {
+       "id": "R-03_in_enum_approve",
+       "priority": 20,
+       "enabled": true,
+       "text": "Approve it with no fraud reason, and keep checking the rest, when both the customer's segment is one of these: student, elderly, and the amount is no more than 500 Taka."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 9,
+    "received_at": "2026-12-10T23:15:02+06:00",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 7400,
+    "rail": "RTGS",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1305",
+     "bank": "Eastern Bank",
+     "name": "Payee 5",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 864000,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 10,
+    "received_at": "2026-12-10T23:20:02+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 7500,
+    "rail": "RTGS",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1306",
+     "bank": "Eastern Bank",
+     "name": "Payee 6",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 856500,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 11,
+    "received_at": "2026-12-10T23:25:02+06:00",
+    "ts": "2026-12-10T23:25:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 100,
+    "rail": "NPSB",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1307",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [
+     "R-03_in_enum_approve"
+    ],
+    "actions": [],
+    "balance_after": 856400,
+    "facts": {},
+    "explanation": "APPROVE by ['R-03_in_enum_approve']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 12,
+    "received_at": "2026-12-10T23:30:02+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 8000,
+    "card_id": "CARD-131",
+    "merchant": {
+     "id": "M-5",
+     "category": "GROCERY",
+     "country": "BD"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 848400,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 13,
+    "received_at": "2026-12-10T23:35:02+06:00",
+    "ts": "2026-12-10T23:35:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 9000,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 839400,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 14,
+    "received_at": "2026-12-10T23:40:02+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 500,
+    "source": "Byte Textiles Ltd"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 839900,
+    "facts": {},
+    "explanation": "Money in credited; no rules."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 15,
+    "received_at": "2026-12-11T00:00:01+06:00",
+    "ts": "2026-12-10T23:59:59+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 6000,
+    "rail": "RTGS",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1308",
+     "bank": "Eastern Bank",
+     "name": "Payee 8",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 833900,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 16,
+    "received_at": "2026-12-11T00:00:02+06:00",
+    "ts": "2026-12-11T00:00:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-131",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-131",
+    "amount": 6001,
+    "rail": "RTGS",
+    "device_id": "D-131",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1309",
+     "bank": "Eastern Bank",
+     "name": "Payee 9",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01_not_over_group"
+    ],
+    "actions": [],
+    "balance_after": 827899,
+    "facts": {},
+    "explanation": "HOLD by ['R-01_not_over_group']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g13",
+    "seq": 17,
+    "received_at": "2026-12-11T00:30:02+06:00",
+    "ts": "2026-12-11T00:30:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

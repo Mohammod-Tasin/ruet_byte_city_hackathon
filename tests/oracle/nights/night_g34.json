@@ -1,0 +1,360 @@
+{
+ "night": "g34",
+ "title": "out_sum_60m boundary",
+ "mechanic": "nested any/all; sum >200000 incl. event at exactly t-60",
+ "path": "main",
+ "format_notes": "Same as tests/nights/night_5_out_of_order.json minus expected data: deliveries listed in seq order, wave 'seq' = in order, wave 'ooo'+block k = part of ooo block k; waves[] gives SEND order (ooo order = seqs in send order, stagger_ms between sends). NO status/body: oracle fills them.",
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2
+   ]
+  },
+  {
+   "kind": "ooo",
+   "block": 0,
+   "order": [
+    4,
+    3
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "seq",
+   "seqs": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "rules_used": [
+  "08_nested_either_both"
+ ],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 900000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-NEST",
+        "priority": 10,
+        "enabled": true,
+        "text": "Decline it as an account takeover and freeze the account, and don't check any further rules, when either both the customer failed to log in 3 or more times in the 30 minutes before this event and the account balance is less than 1000 Taka, or the total amount of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one is more than 200000 Taka."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 2,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Payee 1",
+     "first_seen": null
+    },
+    "amount": 100000,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 3,
+    "received_at": "2026-12-10T22:35:03+06:00",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-2",
+     "bank": "Eastern Bank",
+     "name": "Payee 2",
+     "first_seen": null
+    },
+    "amount": 100000,
+    "memo": "x"
+   },
+   "wave": "ooo",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 4,
+    "received_at": "2026-12-10T23:30:03+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-3",
+     "bank": "Eastern Bank",
+     "name": "Payee 3",
+     "first_seen": null
+    },
+    "amount": 1,
+    "memo": "x"
+   },
+   "wave": "ooo",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 5,
+    "received_at": "2026-12-10T23:35:03+06:00",
+    "ts": "2026-12-10T23:35:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-4",
+     "bank": "Eastern Bank",
+     "name": "Payee 4",
+     "first_seen": null
+    },
+    "amount": 1,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 6,
+    "received_at": "2026-12-10T23:36:03+06:00",
+    "ts": "2026-12-10T23:36:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-5",
+     "bank": "Eastern Bank",
+     "name": "Payee 5",
+     "first_seen": null
+    },
+    "amount": 100001,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 7,
+    "received_at": "2026-12-10T23:40:03+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-6",
+     "bank": "Eastern Bank",
+     "name": "Payee 6",
+     "first_seen": null
+    },
+    "amount": 5,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 8,
+    "received_at": "2026-12-10T23:45:03+06:00",
+    "ts": "2026-12-10T23:45:00+06:00",
+    "type": "MFS_CASHOUT",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100000,
+    "agent_id": "AG-1",
+    "geo": "Dhaka",
+    "memo": "cash"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 9,
+    "received_at": "2026-12-10T23:46:03+06:00",
+    "ts": "2026-12-10T23:46:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 10,
+    "received_at": "2026-12-10T23:47:03+06:00",
+    "ts": "2026-12-10T23:47:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-7",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": null
+    },
+    "amount": 1,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g34",
+    "seq": 11,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq"
+  }
+ ]
+}

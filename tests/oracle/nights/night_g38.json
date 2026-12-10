@@ -1,0 +1,389 @@
+{
+ "night": "g38",
+ "title": "update ooo",
+ "mechanic": "RULES_UPDATE inside an out-of-order block; later events use new ruleset",
+ "path": "main",
+ "format_notes": "Same as tests/nights/night_5_out_of_order.json minus expected data: deliveries listed in seq order, wave 'seq' = in order, wave 'ooo'+block k = part of ooo block k; waves[] gives SEND order (ooo order = seqs in send order, stagger_ms between sends). NO status/body: oracle fills them.",
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2
+   ]
+  },
+  {
+   "kind": "ooo",
+   "block": 0,
+   "order": [
+    4,
+    3,
+    5
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "seq",
+   "seqs": [
+    6,
+    7
+   ]
+  },
+  {
+   "kind": "ooo",
+   "block": 1,
+   "order": [
+    10,
+    9,
+    8
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "seq",
+   "seqs": [
+    11,
+    12
+   ]
+  }
+ ],
+ "rules_used": [
+  "R1_ATO02",
+  "R2_ATO03"
+ ],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-A",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 2,
+    "received_at": "2026-12-10T22:31:03+06:00",
+    "ts": "2026-12-10T22:31:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 3,
+    "received_at": "2026-12-10T22:33:03+06:00",
+    "ts": "2026-12-10T22:33:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Payee 1",
+     "first_seen": null
+    },
+    "amount": 5000,
+    "memo": "x"
+   },
+   "wave": "ooo",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 4,
+    "received_at": "2026-12-10T22:35:03+06:00",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-B",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "wave": "ooo",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 5,
+    "received_at": "2026-12-10T22:36:03+06:00",
+    "ts": "2026-12-10T22:36:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-2",
+     "bank": "Eastern Bank",
+     "name": "Payee 2",
+     "first_seen": null
+    },
+    "amount": 60000,
+    "memo": "x"
+   },
+   "wave": "ooo",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 6,
+    "received_at": "2026-12-10T22:37:03+06:00",
+    "ts": "2026-12-10T22:37:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 7,
+    "received_at": "2026-12-10T22:38:03+06:00",
+    "ts": "2026-12-10T22:38:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 8,
+    "received_at": "2026-12-10T22:39:03+06:00",
+    "ts": "2026-12-10T22:39:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-3",
+     "bank": "Eastern Bank",
+     "name": "Payee 3",
+     "first_seen": null
+    },
+    "amount": 100,
+    "memo": "x"
+   },
+   "wave": "ooo",
+   "block": 1
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 9,
+    "received_at": "2026-12-10T22:40:03+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-3",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-A",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."
+      },
+      {
+       "id": "R-B",
+       "priority": 20,
+       "enabled": true,
+       "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "wave": "ooo",
+   "block": 1
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 10,
+    "received_at": "2026-12-10T22:41:03+06:00",
+    "ts": "2026-12-10T22:41:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-4",
+     "bank": "Eastern Bank",
+     "name": "Payee 4",
+     "first_seen": null
+    },
+    "amount": 100,
+    "memo": "x"
+   },
+   "wave": "ooo",
+   "block": 1
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 11,
+    "received_at": "2026-12-10T22:42:03+06:00",
+    "ts": "2026-12-10T22:42:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-5",
+     "bank": "Eastern Bank",
+     "name": "Payee 5",
+     "first_seen": null
+    },
+    "amount": 100,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g38",
+    "seq": 12,
+    "received_at": "2026-12-10T22:45:03+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq"
+  }
+ ]
+}

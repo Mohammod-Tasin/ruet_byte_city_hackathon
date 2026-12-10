@@ -1,0 +1,786 @@
+{
+ "night": "G-10",
+ "title": "Freeze ATO",
+ "mechanic": "SIM swap + new payee transfer => DECLINE+freeze; later money-out FROZEN, credits still land",
+ "path": "main",
+ "rules_used": [
+  "R1_ATO02"
+ ],
+ "format_notes": "Same as Night 0 / tests/nights. No expected bodies: events + delivery waves only. deliveries in seq order; waves[] gives SEND order.",
+ "open_questions": [],
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ]
+  }
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:02+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 3,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-101",
+       "customer_id": "C-101",
+       "balance": 200000
+      },
+      {
+       "account_id": "A-102",
+       "customer_id": "C-102",
+       "balance": 200000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-R1_ATO02",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 2,
+    "received_at": "2026-12-10T22:35:02+06:00",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 3,
+    "received_at": "2026-12-10T22:40:02+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 5000,
+    "rail": "RTGS",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1001",
+     "bank": "Eastern Bank",
+     "name": "Payee 1",
+     "first_seen": "2026-11-01"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 195000,
+    "facts": {
+     "f.mins_since_sim_swap": null,
+     "counterparty.is_new": false,
+     "f.out_count_10m": 0
+    },
+    "explanation": "APPROVE by default; facts: {'f.mins_since_sim_swap': None, 'counterparty.is_new': False, 'f.out_count_10m': 0}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 4,
+    "received_at": "2026-12-10T22:45:02+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 5,
+    "received_at": "2026-12-10T22:50:02+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 60000,
+    "rail": "RTGS",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1002",
+     "bank": "Eastern Bank",
+     "name": "Payee 2",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-R1_ATO02"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-101"
+     }
+    ],
+    "balance_after": 195000,
+    "facts": {
+     "f.mins_since_sim_swap": 5,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 1
+    },
+    "explanation": "DECLINE by ['R-R1_ATO02']; facts: {'f.mins_since_sim_swap': 5, 'counterparty.is_new': True, 'f.out_count_10m': 1}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 6,
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 1000,
+    "rail": "RTGS",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1001",
+     "bank": "Eastern Bank",
+     "name": "Payee 1",
+     "first_seen": "2026-11-01"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 195000,
+    "facts": {},
+    "explanation": "Account is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 7,
+    "received_at": "2026-12-10T23:00:02+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 40000,
+    "source": "Byte Textiles Ltd"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 235000,
+    "facts": {},
+    "explanation": "Money in credited; no rules."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 8,
+    "received_at": "2026-12-10T23:05:02+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "MFS_CASHOUT",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 100,
+    "agent_id": "AG-7",
+    "geo": "Dhaka",
+    "memo": "cash"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 235000,
+    "facts": {},
+    "explanation": "Account is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 9,
+    "received_at": "2026-12-10T23:10:02+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 100,
+    "card_id": "CARD-101",
+    "merchant": {
+     "id": "M-5",
+     "category": "GROCERY",
+     "country": "BD"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 235000,
+    "facts": {},
+    "explanation": "Account is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 10,
+    "received_at": "2026-12-10T23:15:02+06:00",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 100,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 235000,
+    "facts": {},
+    "explanation": "Account is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 11,
+    "received_at": "2026-12-10T23:20:02+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "REMITTANCE_IN",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 5000,
+    "source_country": "UAE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 240000,
+    "facts": {},
+    "explanation": "Money in credited; no rules."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 12,
+    "received_at": "2026-12-10T23:25:02+06:00",
+    "ts": "2026-12-10T23:25:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-102",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 13,
+    "received_at": "2026-12-10T23:30:02+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-102",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-102",
+    "amount": 100,
+    "rail": "RTGS",
+    "device_id": "D-102",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1003",
+     "bank": "Eastern Bank",
+     "name": "Payee 3",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 199900,
+    "facts": {
+     "f.mins_since_sim_swap": 5,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 0
+    },
+    "explanation": "APPROVE by default; facts: {'f.mins_since_sim_swap': 5, 'counterparty.is_new': True, 'f.out_count_10m': 0}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 14,
+    "received_at": "2026-12-10T23:35:02+06:00",
+    "ts": "2026-12-10T23:35:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-102",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-102",
+    "amount": 2000,
+    "rail": "RTGS",
+    "device_id": "D-102",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1003",
+     "bank": "Eastern Bank",
+     "name": "Payee 3",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-R1_ATO02"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-102"
+     }
+    ],
+    "balance_after": 199900,
+    "facts": {
+     "f.mins_since_sim_swap": 10,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 1
+    },
+    "explanation": "DECLINE by ['R-R1_ATO02']; facts: {'f.mins_since_sim_swap': 10, 'counterparty.is_new': True, 'f.out_count_10m': 1}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 15,
+    "received_at": "2026-12-10T23:40:02+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-102",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-102",
+    "amount": 1000,
+    "rail": "RTGS",
+    "device_id": "D-102",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1003",
+     "bank": "Eastern Bank",
+     "name": "Payee 3",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 199900,
+    "facts": {},
+    "explanation": "Account is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 16,
+    "received_at": "2026-12-10T23:45:02+06:00",
+    "ts": "2026-12-10T23:45:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-102",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-102",
+    "amount": 1000,
+    "rail": "RTGS",
+    "device_id": "D-102",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1001",
+     "bank": "Eastern Bank",
+     "name": "Payee 1",
+     "first_seen": "2026-11-01"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 199900,
+    "facts": {},
+    "explanation": "Account is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 17,
+    "received_at": "2026-12-10T23:50:02+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-102",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-102",
+    "amount": 3000,
+    "source": "Byte Textiles Ltd"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 202900,
+    "facts": {},
+    "explanation": "Money in credited; no rules."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 18,
+    "received_at": "2026-12-10T23:55:02+06:00",
+    "ts": "2026-12-10T23:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-101",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-101",
+    "amount": 1000,
+    "rail": "RTGS",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1004",
+     "bank": "Eastern Bank",
+     "name": "Payee 4",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 240000,
+    "facts": {},
+    "explanation": "Account is frozen."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g10",
+    "seq": 19,
+    "received_at": "2026-12-11T00:10:02+06:00",
+    "ts": "2026-12-11T00:10:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

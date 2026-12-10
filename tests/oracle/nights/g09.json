@@ -1,0 +1,524 @@
+{
+ "night": "G-09",
+ "title": "Confirmed fraud payee",
+ "mechanic": "FRAUD verdict on held transfer marks payee; later transfers hit rule",
+ "path": "main",
+ "rules_used": [
+  "12_confirmed_fraud",
+  "01_not_over_group"
+ ],
+ "format_notes": "Same as Night 0 / tests/nights. No expected bodies: events + delivery waves only. deliveries in seq order; waves[] gives SEND order.",
+ "open_questions": [],
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  }
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:02+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 4,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-91",
+       "customer_id": "C-91",
+       "balance": 600000
+      },
+      {
+       "account_id": "A-92",
+       "customer_id": "C-92",
+       "balance": 300000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-12_confirmed_fraud",
+        "priority": 10,
+        "enabled": true,
+        "text": "Decline it as mule activity and freeze the account, and don't check any further rules, if both the payee has been confirmed by the analysts as a fraudster equals true and the customer first paid this payee 3 days ago or less."
+       },
+       {
+        "id": "R-01_not_over_group",
+        "priority": 20,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:02+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 9000,
+    "rail": "RTGS",
+    "device_id": "D-91",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-907",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": "2026-12-09"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 3,
+    "received_at": "2026-12-10T22:45:02+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-92",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-92",
+    "amount": 9500,
+    "rail": "RTGS",
+    "device_id": "D-92",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-907",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": "2026-12-09"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 4,
+    "received_at": "2026-12-10T22:50:02+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 2,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 5,
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-91",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-907",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": "2026-12-09"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 6,
+    "received_at": "2026-12-10T23:00:02+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-91",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-907",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": "2026-12-01"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 7,
+    "received_at": "2026-12-10T23:05:02+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-92",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-92",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-92",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-907",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": "2026-12-08"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 8,
+    "received_at": "2026-12-10T23:10:02+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-91",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-908",
+     "bank": "Eastern Bank",
+     "name": "Payee 8",
+     "first_seen": "2026-12-09"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 9,
+    "received_at": "2026-12-10T23:15:02+06:00",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 9900,
+    "rail": "RTGS",
+    "device_id": "D-91",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-908",
+     "bank": "Eastern Bank",
+     "name": "Payee 8",
+     "first_seen": "2026-12-09"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 10,
+    "received_at": "2026-12-10T23:20:02+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 9,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 11,
+    "received_at": "2026-12-10T23:25:02+06:00",
+    "ts": "2026-12-10T23:25:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-91",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-908",
+     "bank": "Eastern Bank",
+     "name": "Payee 8",
+     "first_seen": "2026-12-09"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 12,
+    "received_at": "2026-12-10T23:30:02+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "MFS_CASHOUT",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 1000,
+    "agent_id": "AG-7",
+    "geo": "Dhaka",
+    "memo": "cash"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 13,
+    "received_at": "2026-12-10T23:35:02+06:00",
+    "ts": "2026-12-10T23:35:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-92",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-92",
+    "amount": 2000,
+    "source": "Byte Textiles Ltd"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 14,
+    "received_at": "2026-12-10T23:40:02+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-92",
+     "segment": "ELDERLY",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-92",
+    "amount": 3000,
+    "rail": "NPSB",
+    "device_id": "D-92",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-907",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": "2026-12-10"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 15,
+    "received_at": "2026-12-10T23:45:02+06:00",
+    "ts": "2026-12-10T23:45:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 3000,
+    "rail": "NPSB",
+    "device_id": "D-91",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-909",
+     "bank": "Eastern Bank",
+     "name": "Payee 9",
+     "first_seen": null
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 16,
+    "received_at": "2026-12-10T23:50:02+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 2,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 17,
+    "received_at": "2026-12-10T23:55:02+06:00",
+    "ts": "2026-12-10T23:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-91",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 700,
+     "last_active_days": 1
+    },
+    "account_id": "A-91",
+    "amount": 100,
+    "rail": "NPSB",
+    "device_id": "D-91",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-907",
+     "bank": "Eastern Bank",
+     "name": "Payee 7",
+     "first_seen": "2026-12-09"
+    },
+    "memo": "payment"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g09",
+    "seq": 18,
+    "received_at": "2026-12-11T00:10:02+06:00",
+    "ts": "2026-12-11T00:10:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq"
+  }
+ ]
+}

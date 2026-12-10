@@ -147,7 +147,8 @@ async def _gap(s: Session, rt: _Runtime, missing: int) -> None:
     if s.next_seq == missing and missing not in rt.pending and not rt.running:
         # one timeout covers every missing seq below the lowest parked one
         upto = min(rt.pending) if rt.pending else missing + 1
-        s.given_up.update(range(missing, upto))
+        if upto - missing <= 10_000:  # huge seq: next_seq watermark already covers it (no giant set)
+            s.given_up.update(range(missing, upto))
         s.next_seq = upto
         _kick(s, rt)
         _arm(s, rt)

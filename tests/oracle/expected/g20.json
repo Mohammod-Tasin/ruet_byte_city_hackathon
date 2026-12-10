@@ -1,0 +1,1454 @@
+{
+ "night": "g20",
+ "title": "Night g20: duplicates, 2 sessions",
+ "mechanic": "Dups of ANALYST_VERDICT, SALARY_CREDIT, SESSION_START and held transfers after state change, in two interleaved sessions.",
+ "path": "main",
+ "rules_used": [
+  "R2_ATO03",
+  "01_not_over_group"
+ ],
+ "format_notes": "Deliveries are listed in SEND order (sessions may be interleaved). NO expected bodies: events + waves only; status = expected HTTP status. wave 'seq' = in-order send. wave 'ooo' = part of out-of-order block k of a session: top-level waves[] order = seqs in SEND order, 'send_after_ms'/'stagger_ms' <= 100 between sends of a block; every response must equal the in-order-processing response. wave 'gap' = events sent while seq 'lost' is missing (not sent); then gap_timeout_ms (1500) lets the slot be given up. wave 'late' = the late copy of a lost seq, sent send_after_ms (>= 5500 = 1500 gap + 4000 margin) after the previous send -> 409 STALE_SEQ. wave 'dup' = repeated delivery of 'of_seq' sent send_after_ms after the previous send: dup_kind identical / received_at_only (replay stored response, no side effects, also after RULES_UPDATE) / payload_changed (409 PAYLOAD_MISMATCH). wave 'rej' = typed invalid event (400 expect_code) that REUSES seq 'reuses_seq' (a valid event with that seq follows later; the rejected one takes no turn, changes no state). wave 'raw' = 'event' is a STRING sent verbatim as the HTTP body (400 MALFORMED_JSON).",
+ "open_questions": [],
+ "waves": [
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    1
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    1
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    2
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    2
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    3
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    3
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    4
+   ]
+  },
+  {
+   "kind": "dup",
+   "session": "S-2002",
+   "of_seq": 3,
+   "dup_kind": "identical",
+   "send_after_ms": 150
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    5
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    4
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    6
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    5
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    7
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    6
+   ]
+  },
+  {
+   "kind": "dup",
+   "session": "S-2001",
+   "of_seq": 7,
+   "dup_kind": "identical",
+   "send_after_ms": 180
+  },
+  {
+   "kind": "dup",
+   "session": "S-2002",
+   "of_seq": 6,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 200
+  },
+  {
+   "kind": "dup",
+   "session": "S-2001",
+   "of_seq": 4,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 220
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    7
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    8
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    8
+   ]
+  },
+  {
+   "kind": "dup",
+   "session": "S-2001",
+   "of_seq": 8,
+   "dup_kind": "identical",
+   "send_after_ms": 100
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    9
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    9
+   ]
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    10
+   ]
+  },
+  {
+   "kind": "dup",
+   "session": "S-2001",
+   "of_seq": 4,
+   "dup_kind": "identical",
+   "send_after_ms": 200
+  },
+  {
+   "kind": "seq",
+   "session": "S-2002",
+   "seqs": [
+    11
+   ]
+  },
+  {
+   "kind": "dup",
+   "session": "S-2001",
+   "of_seq": 8,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 90
+  },
+  {
+   "kind": "dup",
+   "session": "S-2002",
+   "of_seq": 3,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 140
+  },
+  {
+   "kind": "seq",
+   "session": "S-2001",
+   "seqs": [
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "kind": "dup",
+   "session": "S-2001",
+   "of_seq": 1,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 200
+  }
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 1,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-20011",
+       "customer_id": "C-20011",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-20012",
+       "customer_id": "C-20012",
+       "balance": 50000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-01-NOT-OVER-",
+        "priority": 10,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 2,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-20021",
+       "customer_id": "C-20021",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-20022",
+       "customer_id": "C-20022",
+       "balance": 50000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-R2-ATO03",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+       },
+       {
+        "id": "R-01-NOT-OVER-",
+        "priority": 20,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 2,
+    "received_at": "2026-12-10T22:46:04+06:00",
+    "ts": "2026-12-10T22:46:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-2001",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 2,
+    "received_at": "2026-12-10T22:46:04+06:00",
+    "ts": "2026-12-10T22:46:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 3,
+    "received_at": "2026-12-10T22:54:02+06:00",
+    "ts": "2026-12-10T22:54:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 3,
+    "received_at": "2026-12-10T22:54:02+06:00",
+    "ts": "2026-12-10T22:54:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20021",
+    "rail": "BEFTN",
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20023",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20023",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 91000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": null
+    },
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {'f.failed_logins_45m': 0, 'f.mins_since_sim_swap': None}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 4,
+    "received_at": "2026-12-10T23:02:03+06:00",
+    "ts": "2026-12-10T23:02:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20011",
+    "rail": "BEFTN",
+    "device_id": "D-2001",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20014",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20014",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 93000,
+    "facts": {},
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 3,
+    "received_at": "2026-12-10T22:54:02+06:00",
+    "ts": "2026-12-10T22:54:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20021",
+    "rail": "BEFTN",
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20023",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20023",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "rent"
+   },
+   "wave": "dup",
+   "of_seq": 3,
+   "dup_kind": "identical",
+   "send_after_ms": 150,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 91000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": null
+    },
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {'f.failed_logins_45m': 0, 'f.mins_since_sim_swap': None}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:04+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20011",
+    "rail": "BEFTN",
+    "device_id": "D-2001",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20015",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20015",
+     "first_seen": null
+    },
+    "amount": 6000,
+    "memo": "gift"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 87000,
+    "facts": {},
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 4,
+    "received_at": "2026-12-10T23:02:03+06:00",
+    "ts": "2026-12-10T23:02:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20021",
+    "rail": "NPSB",
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20024",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20024",
+     "first_seen": null
+    },
+    "amount": 3000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 88000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": null
+    },
+    "explanation": "APPROVE by default; facts: {'f.failed_logins_45m': 0, 'f.mins_since_sim_swap': None}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 6,
+    "received_at": "2026-12-10T23:18:02+06:00",
+    "ts": "2026-12-10T23:18:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-2001",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:04+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20021",
+    "rail": "BEFTN",
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20025",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20025",
+     "first_seen": null
+    },
+    "amount": 6000,
+    "memo": "gift"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 82000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": null
+    },
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {'f.failed_logins_45m': 0, 'f.mins_since_sim_swap': None}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 7,
+    "received_at": "2026-12-10T23:26:03+06:00",
+    "ts": "2026-12-10T23:26:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 4,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 6,
+    "received_at": "2026-12-10T23:18:02+06:00",
+    "ts": "2026-12-10T23:18:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 3,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 7,
+    "received_at": "2026-12-10T23:26:03+06:00",
+    "ts": "2026-12-10T23:26:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 4,
+    "verdict": "FRAUD"
+   },
+   "wave": "dup",
+   "of_seq": 7,
+   "dup_kind": "identical",
+   "send_after_ms": 180,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 6,
+    "received_at": "2026-12-10T23:18:42+06:00",
+    "ts": "2026-12-10T23:18:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 3,
+    "verdict": "LEGIT"
+   },
+   "wave": "dup",
+   "of_seq": 6,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 200,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 4,
+    "received_at": "2026-12-10T23:02:43+06:00",
+    "ts": "2026-12-10T23:02:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20011",
+    "rail": "BEFTN",
+    "device_id": "D-2001",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20014",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20014",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "rent"
+   },
+   "wave": "dup",
+   "of_seq": 4,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 220,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 93000,
+    "facts": {},
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 7,
+    "received_at": "2026-12-10T23:26:03+06:00",
+    "ts": "2026-12-10T23:26:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20021",
+    "rail": "RTGS",
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20027",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20027",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "bills"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 73000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": null
+    },
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {'f.failed_logins_45m': 0, 'f.mins_since_sim_swap': None}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 8,
+    "received_at": "2026-12-10T23:34:04+06:00",
+    "ts": "2026-12-10T23:34:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20011",
+    "amount": 5000,
+    "source": "Employer Ltd"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 99000,
+    "facts": {},
+    "explanation": "Money in credited; no rules."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 8,
+    "received_at": "2026-12-10T23:34:04+06:00",
+    "ts": "2026-12-10T23:34:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20021",
+    "rail": "NPSB",
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20028",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20028",
+     "first_seen": null
+    },
+    "amount": 12000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 61000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": null
+    },
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {'f.failed_logins_45m': 0, 'f.mins_since_sim_swap': None}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 8,
+    "received_at": "2026-12-10T23:34:04+06:00",
+    "ts": "2026-12-10T23:34:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20011",
+    "amount": 5000,
+    "source": "Employer Ltd"
+   },
+   "wave": "dup",
+   "of_seq": 8,
+   "dup_kind": "identical",
+   "send_after_ms": 100,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 99000,
+    "facts": {},
+    "explanation": "Money in credited; no rules."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 9,
+    "received_at": "2026-12-10T23:42:02+06:00",
+    "ts": "2026-12-10T23:42:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 9,
+    "received_at": "2026-12-10T23:42:02+06:00",
+    "ts": "2026-12-10T23:42:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-R2-ATO03",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+      },
+      {
+       "id": "R-01-NOT-OVER-",
+       "priority": 20,
+       "enabled": true,
+       "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 10,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 4,
+    "received_at": "2026-12-10T23:02:03+06:00",
+    "ts": "2026-12-10T23:02:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20011",
+    "rail": "BEFTN",
+    "device_id": "D-2001",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20014",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20014",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "rent"
+   },
+   "wave": "dup",
+   "of_seq": 4,
+   "dup_kind": "identical",
+   "send_after_ms": 200,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 93000,
+    "facts": {},
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 11,
+    "received_at": "2026-12-11T00:03:04+06:00",
+    "ts": "2026-12-11T00:03:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 8,
+    "received_at": "2026-12-10T23:34:44+06:00",
+    "ts": "2026-12-10T23:34:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20011",
+    "amount": 5000,
+    "source": "Employer Ltd"
+   },
+   "wave": "dup",
+   "of_seq": 8,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 90,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 99000,
+    "facts": {},
+    "explanation": "Money in credited; no rules."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2002",
+    "seq": 3,
+    "received_at": "2026-12-10T22:54:42+06:00",
+    "ts": "2026-12-10T22:54:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20021",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20021",
+    "rail": "BEFTN",
+    "device_id": "D-2002",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20023",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20023",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "rent"
+   },
+   "wave": "dup",
+   "of_seq": 3,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 140,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 91000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": null
+    },
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {'f.failed_logins_45m': 0, 'f.mins_since_sim_swap': None}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 10,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 11,
+    "received_at": "2026-12-10T23:58:04+06:00",
+    "ts": "2026-12-10T23:58:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-20011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-20011",
+    "rail": "BEFTN",
+    "device_id": "D-2001",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-200111",
+     "bank": "Eastern Bank",
+     "name": "Payee X-200111",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "gift"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-01-NOT-OVER-"
+    ],
+    "actions": [],
+    "balance_after": 92000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": 8
+    },
+    "explanation": "HOLD by ['R-01-NOT-OVER-']; facts: {'f.failed_logins_45m': 0, 'f.mins_since_sim_swap': 8}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 12,
+    "received_at": "2026-12-11T00:11:02+06:00",
+    "ts": "2026-12-11T00:11:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-2001",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:40+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 1,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-20011",
+       "customer_id": "C-20011",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-20012",
+       "customer_id": "C-20012",
+       "balance": 50000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-01-NOT-OVER-",
+        "priority": 10,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "dup",
+   "of_seq": 1,
+   "dup_kind": "received_at_only",
+   "send_after_ms": 200,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

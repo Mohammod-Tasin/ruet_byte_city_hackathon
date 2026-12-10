@@ -1,0 +1,561 @@
+{
+ "night": "g15",
+ "title": "Night g15: out-of-order blocks",
+ "mechanic": "Several ooo blocks (<=100 ms stagger), highest seq first; one block of 4.",
+ "path": "main",
+ "rules_used": [
+  "R2_ATO03",
+  "01_not_over_group"
+ ],
+ "format_notes": "Deliveries are listed in SEND order (sessions may be interleaved). NO expected bodies: events + waves only; status = expected HTTP status. wave 'seq' = in-order send. wave 'ooo' = part of out-of-order block k of a session: top-level waves[] order = seqs in SEND order, 'send_after_ms'/'stagger_ms' <= 100 between sends of a block; every response must equal the in-order-processing response. wave 'gap' = events sent while seq 'lost' is missing (not sent); then gap_timeout_ms (1500) lets the slot be given up. wave 'late' = the late copy of a lost seq, sent send_after_ms (>= 5500 = 1500 gap + 4000 margin) after the previous send -> 409 STALE_SEQ. wave 'dup' = repeated delivery of 'of_seq' sent send_after_ms after the previous send: dup_kind identical / received_at_only (replay stored response, no side effects, also after RULES_UPDATE) / payload_changed (409 PAYLOAD_MISMATCH). wave 'rej' = typed invalid event (400 expect_code) that REUSES seq 'reuses_seq' (a valid event with that seq follows later; the rejected one takes no turn, changes no state). wave 'raw' = 'event' is a STRING sent verbatim as the HTTP body (400 MALFORMED_JSON).",
+ "open_questions": [],
+ "waves": [
+  {
+   "kind": "seq",
+   "session": "S-1501",
+   "seqs": [
+    1,
+    2
+   ]
+  },
+  {
+   "kind": "ooo",
+   "session": "S-1501",
+   "block": 0,
+   "order": [
+    5,
+    3,
+    4
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "seq",
+   "session": "S-1501",
+   "seqs": [
+    6
+   ]
+  },
+  {
+   "kind": "ooo",
+   "session": "S-1501",
+   "block": 1,
+   "order": [
+    9,
+    7,
+    8
+   ],
+   "stagger_ms": 100
+  },
+  {
+   "kind": "ooo",
+   "session": "S-1501",
+   "block": 2,
+   "order": [
+    11,
+    10
+   ],
+   "stagger_ms": 60
+  },
+  {
+   "kind": "seq",
+   "session": "S-1501",
+   "seqs": [
+    12
+   ]
+  },
+  {
+   "kind": "ooo",
+   "session": "S-1501",
+   "block": 3,
+   "order": [
+    15,
+    13,
+    14
+   ],
+   "stagger_ms": 25
+  },
+  {
+   "kind": "seq",
+   "session": "S-1501",
+   "seqs": [
+    16
+   ]
+  }
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 2,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-15011",
+       "customer_id": "C-15011",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-15012",
+       "customer_id": "C-15012",
+       "balance": 50000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-R2-ATO03",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+       },
+       {
+        "id": "R-01-NOT-OVER-",
+        "priority": 20,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 2,
+    "received_at": "2026-12-10T22:46:04+06:00",
+    "ts": "2026-12-10T22:46:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:04+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-15011",
+    "rail": "BEFTN",
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-15015",
+     "bank": "Eastern Bank",
+     "name": "Payee X-15015",
+     "first_seen": null
+    },
+    "amount": 6000,
+    "memo": "gift"
+   },
+   "wave": "ooo",
+   "block": 0,
+   "send_after_ms": 0,
+   "stagger_ms": 40,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 3,
+    "received_at": "2026-12-10T22:54:02+06:00",
+    "ts": "2026-12-10T22:54:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "ooo",
+   "block": 0,
+   "send_after_ms": 40,
+   "stagger_ms": 40,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 4,
+    "received_at": "2026-12-10T23:02:03+06:00",
+    "ts": "2026-12-10T23:02:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-15011",
+    "rail": "NPSB",
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-15014",
+     "bank": "Eastern Bank",
+     "name": "Payee X-15014",
+     "first_seen": null
+    },
+    "amount": 3000,
+    "memo": "rent"
+   },
+   "wave": "ooo",
+   "block": 0,
+   "send_after_ms": 40,
+   "stagger_ms": 40,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 6,
+    "received_at": "2026-12-10T23:18:02+06:00",
+    "ts": "2026-12-10T23:18:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 9,
+    "received_at": "2026-12-10T23:42:02+06:00",
+    "ts": "2026-12-10T23:42:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "ooo",
+   "block": 1,
+   "send_after_ms": 0,
+   "stagger_ms": 100,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 7,
+    "received_at": "2026-12-10T23:26:03+06:00",
+    "ts": "2026-12-10T23:26:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-15011",
+    "rail": "RTGS",
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-15017",
+     "bank": "Eastern Bank",
+     "name": "Payee X-15017",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "bills"
+   },
+   "wave": "ooo",
+   "block": 1,
+   "send_after_ms": 100,
+   "stagger_ms": 100,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 8,
+    "received_at": "2026-12-10T23:34:04+06:00",
+    "ts": "2026-12-10T23:34:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-15011",
+    "rail": "NPSB",
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-15018",
+     "bank": "Eastern Bank",
+     "name": "Payee X-15018",
+     "first_seen": null
+    },
+    "amount": 12000,
+    "memo": "rent"
+   },
+   "wave": "ooo",
+   "block": 1,
+   "send_after_ms": 100,
+   "stagger_ms": 100,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 11,
+    "received_at": "2026-12-10T23:58:04+06:00",
+    "ts": "2026-12-10T23:58:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-15011",
+    "rail": "BEFTN",
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-150111",
+     "bank": "Eastern Bank",
+     "name": "Payee X-150111",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "gift"
+   },
+   "wave": "ooo",
+   "block": 2,
+   "send_after_ms": 0,
+   "stagger_ms": 60,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 10,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "ooo",
+   "block": 2,
+   "send_after_ms": 60,
+   "stagger_ms": 60,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 12,
+    "received_at": "2026-12-11T00:06:02+06:00",
+    "ts": "2026-12-11T00:06:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 15,
+    "received_at": "2026-12-11T00:30:02+06:00",
+    "ts": "2026-12-11T00:30:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-15011",
+    "rail": "NPSB",
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-150115",
+     "bank": "Eastern Bank",
+     "name": "Payee X-150115",
+     "first_seen": null
+    },
+    "amount": 15000,
+    "memo": "rent"
+   },
+   "wave": "ooo",
+   "block": 3,
+   "send_after_ms": 0,
+   "stagger_ms": 25,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 13,
+    "received_at": "2026-12-11T00:14:03+06:00",
+    "ts": "2026-12-11T00:14:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "ooo",
+   "block": 3,
+   "send_after_ms": 25,
+   "stagger_ms": 25,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 14,
+    "received_at": "2026-12-11T00:22:04+06:00",
+    "ts": "2026-12-11T00:22:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-15011",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-15011",
+    "rail": "RTGS",
+    "device_id": "D-1501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-150114",
+     "bank": "Eastern Bank",
+     "name": "Payee X-150114",
+     "first_seen": null
+    },
+    "amount": 4000,
+    "memo": "bills"
+   },
+   "wave": "ooo",
+   "block": 3,
+   "send_after_ms": 25,
+   "stagger_ms": 25,
+   "status": 200
+  },
+  {
+   "event": {
+    "session_id": "S-1501",
+    "seq": 16,
+    "received_at": "2026-12-11T00:43:03+06:00",
+    "ts": "2026-12-11T00:43:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200
+  }
+ ]
+}

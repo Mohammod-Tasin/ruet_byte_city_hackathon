@@ -1,0 +1,358 @@
+{
+ "night": "g31",
+ "title": "multi-match severity",
+ "mechanic": "HOLD + DECLINE-continue + APPROVE-continue on one event",
+ "path": "main",
+ "format_notes": "Same as tests/nights/night_5_out_of_order.json minus expected data: deliveries listed in seq order, wave 'seq' = in order, wave 'ooo'+block k = part of ooo block k; waves[] gives SEND order (ooo order = seqs in send order, stagger_ms between sends). NO status/body: oracle fills them.",
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  }
+ ],
+ "rules_used": [
+  "01_not_over_group",
+  "03_in_enum_approve",
+  "05_contains_any_bangla",
+  "06_number_1_and_string_7000"
+ ],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-g31",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-ENUM",
+        "priority": 5,
+        "enabled": true,
+        "text": "Approve it with no fraud reason, and keep checking the rest, when both the customer's segment is one of these: student, elderly, and the amount is no more than 500 Taka."
+       },
+       {
+        "id": "R-MULE",
+        "priority": 10,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       },
+       {
+        "id": "R-NUM",
+        "priority": 20,
+        "enabled": true,
+        "text": "Decline it as mule activity, and keep checking the rest, if both whether the payee is new equals the number 1 and the memo is equal to the string \"7000\"."
+       },
+       {
+        "id": "R-BN",
+        "priority": 30,
+        "enabled": true,
+        "text": "Hold it as a social engineering scam and keep checking the rest if the memo contains any of these, ignoring case: \"\u09ac\u09bf\u0995\u09be\u09b6\", \"Cash\"."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g31",
+    "seq": 2,
+    "received_at": "2026-12-10T22:35:03+06:00",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-2",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-2",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Payee 1",
+     "first_seen": null
+    },
+    "amount": 450,
+    "memo": "hello"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [
+     "R-ENUM"
+    ],
+    "actions": [],
+    "balance_after": 99550,
+    "facts": {
+     "counterparty.is_new": true
+    },
+    "explanation": "APPROVE by ['R-ENUM']; facts: {'counterparty.is_new': True}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g31",
+    "seq": 3,
+    "received_at": "2026-12-10T22:40:03+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-2",
+     "bank": "Eastern Bank",
+     "name": "Payee 2",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "7000"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE"
+    ],
+    "actions": [],
+    "balance_after": 93000,
+    "facts": {
+     "counterparty.is_new": true
+    },
+    "explanation": "HOLD by ['R-MULE']; facts: {'counterparty.is_new': True}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g31",
+    "seq": 4,
+    "received_at": "2026-12-10T22:45:03+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "RTGS",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-3",
+     "bank": "Eastern Bank",
+     "name": "Payee 3",
+     "first_seen": null
+    },
+    "amount": 6000,
+    "memo": "Bikash CASH out"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY",
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "R-MULE",
+     "R-BN"
+    ],
+    "actions": [],
+    "balance_after": 87000,
+    "facts": {
+     "counterparty.is_new": true
+    },
+    "explanation": "HOLD by ['R-MULE', 'R-BN']; facts: {'counterparty.is_new': True}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g31",
+    "seq": 5,
+    "received_at": "2026-12-10T22:50:03+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-2",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-2",
+    "rail": "BEFTN",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-4",
+     "bank": "Eastern Bank",
+     "name": "Payee 4",
+     "first_seen": null
+    },
+    "amount": 300,
+    "memo": "\u09ac\u09bf\u0995\u09be\u09b6"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY",
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "R-ENUM",
+     "R-MULE",
+     "R-BN"
+    ],
+    "actions": [],
+    "balance_after": 99250,
+    "facts": {
+     "counterparty.is_new": true
+    },
+    "explanation": "HOLD by ['R-ENUM', 'R-MULE', 'R-BN']; facts: {'counterparty.is_new': True}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g31",
+    "seq": 6,
+    "received_at": "2026-12-10T22:55:03+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-2",
+     "segment": "STUDENT",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-2",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-5",
+     "bank": "Eastern Bank",
+     "name": "Payee 5",
+     "first_seen": "2026-12-01"
+    },
+    "amount": 450,
+    "memo": "ok"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [
+     "R-ENUM"
+    ],
+    "actions": [],
+    "balance_after": 98800,
+    "facts": {
+     "counterparty.is_new": false
+    },
+    "explanation": "APPROVE by ['R-ENUM']; facts: {'counterparty.is_new': False}"
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-g31",
+    "seq": 7,
+    "received_at": "2026-12-10T23:00:03+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

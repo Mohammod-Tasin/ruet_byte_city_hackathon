@@ -1,0 +1,420 @@
+{
+ "night": "g41",
+ "title": "ATO exact boundaries",
+ "mechanic": "R1_ATO02: swap exactly 60m ago; out count 10m across MFS/card/bill",
+ "path": "main",
+ "format_notes": "Same as tests/nights/night_5_out_of_order.json minus expected data: deliveries listed in seq order, wave 'seq' = in order, wave 'ooo'+block k = part of ooo block k; waves[] gives SEND order (ooo order = seqs in send order, stagger_ms between sends). NO status/body: oracle fills them.",
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "kind": "ooo",
+   "block": 0,
+   "order": [
+    6,
+    5
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "seq",
+   "seqs": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  }
+ ],
+ "rules_used": [
+  "R1_ATO02"
+ ],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-A",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 2,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 3,
+    "received_at": "2026-12-10T22:31:03+06:00",
+    "ts": "2026-12-10T22:31:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100000,
+    "source": "Byte Ltd"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 4,
+    "received_at": "2026-12-10T23:30:03+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Payee 1",
+     "first_seen": null
+    },
+    "amount": 100,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 5,
+    "received_at": "2026-12-10T23:32:03+06:00",
+    "ts": "2026-12-10T23:32:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "ooo",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 6,
+    "received_at": "2026-12-10T23:42:03+06:00",
+    "ts": "2026-12-10T23:42:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-2",
+     "bank": "Eastern Bank",
+     "name": "Payee 2",
+     "first_seen": null
+    },
+    "amount": 100,
+    "memo": "x"
+   },
+   "wave": "ooo",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 7,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 8,
+    "received_at": "2026-12-10T23:51:03+06:00",
+    "ts": "2026-12-10T23:51:00+06:00",
+    "type": "MFS_CASHOUT",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "agent_id": "AG-1",
+    "geo": "Dhaka",
+    "memo": "cash"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 9,
+    "received_at": "2026-12-11T00:01:03+06:00",
+    "ts": "2026-12-11T00:01:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-3",
+     "bank": "Eastern Bank",
+     "name": "Payee 3",
+     "first_seen": null
+    },
+    "amount": 100,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 10,
+    "received_at": "2026-12-11T00:10:03+06:00",
+    "ts": "2026-12-11T00:10:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 11,
+    "received_at": "2026-12-11T00:21:03+06:00",
+    "ts": "2026-12-11T00:21:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-4",
+     "bank": "Eastern Bank",
+     "name": "Payee 4",
+     "first_seen": null
+    },
+    "amount": 100,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 12,
+    "received_at": "2026-12-11T00:50:03+06:00",
+    "ts": "2026-12-11T00:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-5",
+     "bank": "Eastern Bank",
+     "name": "Payee 5",
+     "first_seen": null
+    },
+    "amount": 50000,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 13,
+    "received_at": "2026-12-11T00:51:03+06:00",
+    "ts": "2026-12-11T00:51:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-6",
+     "bank": "Eastern Bank",
+     "name": "Payee 6",
+     "first_seen": null
+    },
+    "amount": 49999,
+    "memo": "x"
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g41",
+    "seq": 14,
+    "received_at": "2026-12-11T00:55:03+06:00",
+    "ts": "2026-12-11T00:55:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq"
+  }
+ ]
+}

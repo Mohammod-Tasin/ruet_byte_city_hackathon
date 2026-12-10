@@ -1,0 +1,361 @@
+{
+ "night": "g35",
+ "title": "card_cnt_5m boundary",
+ "mechanic": "card txns exactly 5m apart; online foreign",
+ "path": "main",
+ "format_notes": "Same as tests/nights/night_5_out_of_order.json minus expected data: deliveries listed in seq order, wave 'seq' = in order, wave 'ooo'+block k = part of ooo block k; waves[] gives SEND order (ooo order = seqs in send order, stagger_ms between sends). NO status/body: oracle fills them.",
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ]
+  }
+ ],
+ "rules_used": [
+  "04_not_in_freeze"
+ ],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-CT",
+        "priority": 10,
+        "enabled": true,
+        "text": "Decline it as card testing and freeze the account, and don't check any further rules, when all of these hold: the merchant's country is none of these: \"BD\", \"IN\"; the card was used online; and the card has already had 3 or more card payments in the 5 minutes before this one."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 2,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 3,
+    "received_at": "2026-12-10T22:31:03+06:00",
+    "ts": "2026-12-10T22:31:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 4,
+    "received_at": "2026-12-10T22:32:03+06:00",
+    "ts": "2026-12-10T22:32:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 5,
+    "received_at": "2026-12-10T22:35:03+06:00",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 6,
+    "received_at": "2026-12-10T22:37:03+06:00",
+    "ts": "2026-12-10T22:37:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-CT",
+       "priority": 10,
+       "enabled": true,
+       "text": "Decline it as card testing and freeze the account, and don't check any further rules, when all of these hold: the merchant's country is none of these: \"BD\", \"IN\"; the card was used online; and the card has already had 3 or more card payments in the 5 minutes before this one."
+      }
+     ]
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 7,
+    "received_at": "2026-12-10T22:38:03+06:00",
+    "ts": "2026-12-10T22:38:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "IN"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 8,
+    "received_at": "2026-12-10T23:00:03+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 9,
+    "received_at": "2026-12-10T23:01:03+06:00",
+    "ts": "2026-12-10T23:01:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 10,
+    "received_at": "2026-12-10T23:02:03+06:00",
+    "ts": "2026-12-10T23:02:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "POS",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 11,
+    "received_at": "2026-12-10T23:05:03+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 800,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "card_id": "CARD-1",
+    "entry_mode": "ONLINE",
+    "merchant": {
+     "id": "M-1",
+     "category": "ELECTRONICS",
+     "country": "US"
+    }
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "S-g35",
+    "seq": 12,
+    "received_at": "2026-12-10T23:10:03+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq"
+  }
+ ]
+}

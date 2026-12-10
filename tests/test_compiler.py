@@ -107,6 +107,9 @@ CASES = [
 ]
 
 
+from compiler_cases_extra import EXTRA  # noqa: E402
+
+
 def _run(text):
     return asyncio.run(compile_text(text))
 
@@ -118,9 +121,15 @@ def test_night0(text, expected):
 
 
 @needs_key
-@pytest.mark.parametrize("text,expected", [pytest.param(t, e, id=i) for i, t, e in CASES])
+@pytest.mark.parametrize("text,expected", [pytest.param(t, e, id=i) for i, t, e in CASES + EXTRA])
 def test_case(text, expected):
     assert canon(_run(text)) == canon(expected)
+
+
+@pytest.mark.parametrize("cid,text,expected", [pytest.param(i, t, e, id=i) for i, t, e in EXTRA])
+def test_extra_expected_bodies_are_valid(cid, text, expected):
+    assert canon(validate_compiled(expected)) == canon(expected)
+    assert len({i for i, _, _ in EXTRA}) == len(EXTRA) == 15
 
 
 # ---------------------------------------------------------------- offline

@@ -1,4 +1,4 @@
-"""Bank mechanics: Problem Statement §10 (pipeline, holds, verdicts, freeze)."""
+"""Bank mechanics: Problem Statement Â§10 (pipeline, holds, verdicts, freeze)."""
 import logging
 
 from . import features, rules
@@ -24,7 +24,7 @@ def _body(decision, reasons, matched, actions, balance, facts=None, explanation=
 def _verdict(session: Session, ev: dict) -> None:
     ref, verdict = ev.get("ref_seq"), ev.get("verdict")
     h = session.holds.get(ref)
-    if h and h.get("open") and verdict in ("FRAUD", "LEGIT"):  # �10.4
+    if h and h.get("open") and verdict in ("FRAUD", "LEGIT"):  # §10.4
         acc, amt = h["account_id"], h["amount"]
         if verdict == "FRAUD":
             session.balances[acc] = session.balances.get(acc, 0) + amt  # released
@@ -32,7 +32,7 @@ def _verdict(session: Session, ev: dict) -> None:
             if h.get("to_account"):
                 session.balances[h["to_account"]] = session.balances.get(h["to_account"], 0) + amt
         h["open"] = False
-    if verdict == "FRAUD":  # §10.4: payee is a fraudster whatever we decided
+    if verdict == "FRAUD":  # Â§10.4: payee is a fraudster whatever we decided
         for old in session.history:
             if old.get("seq") == ref:
                 if old.get("type") == "TRANSFER":
@@ -64,13 +64,18 @@ def _money(session: Session, ev: dict) -> dict:
         decision, reasons = d.get("decision", "APPROVE"), [d.get("reason", "NONE")]
         matched, freeze, facts = [], False, {}
     else:
-        lookup = lambda n: features.get_fact(n, ev, session)  # noqa: E731
+        cache: dict = {}  # one get_fact per name, shared by the rule engine and the facts dict
+
+        def lookup(n):
+            if n not in cache:
+                cache[n] = features.get_fact(n, ev, session)
+            return cache[n]
         res = rules.evaluate(rs, lookup)
         decision, reasons = res["decision"], list(res["reason_codes"])
         matched, freeze = list(res["matched_rules"]), bool(res["freeze"])
         facts = {}
         for n in rules.fact_names(rs):
-            if n.startswith("event."):  # Problem §8.2: "Do not echo event.* fields"
+            if n.startswith("event."):  # Problem Â§8.2: "Do not echo event.* fields"
                 continue
             v = lookup(n)
             facts[n] = None if v is MISSING else v
@@ -80,7 +85,7 @@ def _money(session: Session, ev: dict) -> dict:
     if decision == "HOLD":
         hkey = _hour_key(ev["ts"])
         cap = (session.config or {}).get("hold_capacity_per_hour")
-        if isinstance(cap, int) and session.hold_used.get(hkey, 0) >= cap:
+        if isinstance(cap, int) and not isinstance(cap, bool) and session.hold_used.get(hkey, 0) >= cap:
             decision, reasons = "APPROVE", ["HOLD_CAPACITY_EXCEEDED"]
         else:
             session.hold_used[hkey] = session.hold_used.get(hkey, 0) + 1

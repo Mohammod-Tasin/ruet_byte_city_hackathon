@@ -2,8 +2,8 @@
 import asyncio, logging
 from dataclasses import dataclass, field
 from . import bank, validate as V
-from .compiler import compile_ruleset, CompileError
-from .models import ACK
+from .compiler import compile_ruleset, resolve_pending, CompileError
+from .models import ACK, MONEY_OUT
 from .session import Session, SESSIONS
 
 log = logging.getLogger("nightwatch.sequencer")
@@ -88,6 +88,8 @@ async def _process(s: Session, ev: dict) -> tuple[int, dict]:
             return res
         if t == "RULES_UPDATE":
             return await _compile(s, ev.get("rules"))  # failure keeps the old ruleset
+        if ev.get("type") in MONEY_OUT and s.ruleset is not None and s.ruleset.pending:
+            await resolve_pending(s.ruleset)  # cache first, then LLM, <= 3 s; failures stay pending
         return bank.process(s, ev)
     except Exception:
         log.exception("process failed seq=%s", ev.get("seq"))

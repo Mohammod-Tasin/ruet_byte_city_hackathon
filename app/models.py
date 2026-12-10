@@ -40,3 +40,4 @@ class CompiledRuleset:
     version: str
     default: dict         # decision, reason
     rules: list = field(default_factory=list)  # sorted by (priority, id codepoint)
+    pending: list = field(default_factory=list)  # [{id, priority, enabled, text}] not compiled yet (LLM quota/network)

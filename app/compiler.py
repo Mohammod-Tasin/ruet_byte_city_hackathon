@@ -21,6 +21,10 @@ class CompileError(Exception):
     pass
 
 
+class CompileUnavailable(CompileError):
+    """The LLM could not be reached / quota / timeout: not the rule's fault, worth retrying later."""
+
+
 DECISIONS = {"APPROVE", "HOLD", "DECLINE"}
 REASONS = {"ACCOUNT_TAKEOVER", "MULE_ACTIVITY", "SOCIAL_ENGINEERING_SCAM", "CARD_TESTING",
            "DORMANT_REACTIVATION", "NONE"}
@@ -274,7 +278,7 @@ async def compile_text(text: str, _deadline: float | None = None) -> dict:
     pairs = _config()  # fail fast, before any network
     _system_prompt()
     deadline = _deadline if _deadline is not None else time.monotonic() + TOTAL_BUDGET_S
-    last, fails, tried = "no attempt", {}, 0
+    last, fails, tried, invalid = "no attempt", {}, 0, 0
     while True:
         now = time.monotonic()
         remaining = deadline - now
@@ -310,6 +314,9 @@ async def compile_text(text: str, _deadline: float | None = None) -> dict:
         except (ValueError, KeyError, IndexError, TypeError) as e:
             last = f"invalid output: {e}"
             fails[(key, model)] = fails.get((key, model), 0) + 1
+            invalid += 1
+            if invalid >= 2:  # the text really does not compile (RL: invalid output twice)
+                raise CompileError(f"rule compile failed: {last}")
         else:
             log.info("compiled rule via %s/%s key#%d in %.2fs (try %d)", prov, model, idx,
                      time.monotonic() - t0, tried)
@@ -317,7 +324,7 @@ async def compile_text(text: str, _deadline: float | None = None) -> dict:
             _save_cache()
             return copy.deepcopy(body)
         log.warning("compile try %d failed after %.2fs: %s", tried, time.monotonic() - t0, last)
-    raise CompileError(f"rule compile failed: {last}")
+    raise CompileUnavailable(f"rule compile failed: {last}")
 
 
 # ---------------------------------------------------------------- ruleset
@@ -347,15 +354,43 @@ async def compile_ruleset(ruleset: dict) -> CompiledRuleset:
         _config()  # fail fast, before any network; fully cached rulesets need no key
         _system_prompt()
     deadline = start + TOTAL_BUDGET_S
-    try:
-        bodies = await asyncio.gather(*(compile_text(r["text"], deadline) for r in metas))
-    except CompileError:
-        raise
-    except Exception as e:  # defensive: never leak anything but the type
-        raise CompileError(f"compile failed: {type(e).__name__}")
-    rules = [CompiledRule(id=r["id"], priority=r["priority"], enabled=True,
-                          when=b["when"], then=b["then"], stop=b["stop"])
-             for r, b in zip(metas, bodies)]
+    results = await asyncio.gather(*(compile_text(r["text"], deadline) for r in metas), return_exceptions=True)
+    rules, pending = [], []
+    for r, b in zip(metas, results):
+        if isinstance(b, CompileUnavailable):  # quota / network / timeout: keep the rule as pending
+            pending.append({"id": r["id"], "priority": r["priority"], "enabled": True, "text": r["text"]})
+        elif isinstance(b, CompileError):
+            raise b
+        elif isinstance(b, BaseException):  # defensive: never leak anything but the type
+            raise CompileError(f"compile failed: {type(b).__name__}")
+        else:
+            rules.append(CompiledRule(id=r["id"], priority=r["priority"], enabled=True,
+                                      when=b["when"], then=b["then"], stop=b["stop"]))
     rules.sort(key=lambda x: (x.priority, x.id))
     log.info("compiled %d rules in %.2fs", len(rules), time.monotonic() - start)
-    return CompiledRuleset(version=str(ruleset.get("version", "")), default=default, rules=rules)
+    if pending:
+        log.warning("%d rule(s) pending (LLM unavailable): %s", len(pending), [p["id"] for p in pending])
+    return CompiledRuleset(version=str(ruleset.get("version", "")), default=default, rules=rules, pending=pending)
+
+
+PENDING_BUDGET_S = 3.0
+
+
+async def resolve_pending(rs: CompiledRuleset, budget: float = PENDING_BUDGET_S) -> None:
+    """Try to compile the still-pending rules (cache first, then LLM) within `budget`; compiled ones are put in
+    place in (priority, id) order, the rest stay pending. Never raises."""
+    if rs is None or not rs.pending:
+        return
+    try:
+        deadline = time.monotonic() + budget
+        todo = list(rs.pending)
+        results = await asyncio.gather(*(compile_text(p["text"], deadline) for p in todo), return_exceptions=True)
+        for p, b in zip(todo, results):
+            if isinstance(b, BaseException):
+                continue
+            rs.rules.append(CompiledRule(id=p["id"], priority=p["priority"], enabled=True,
+                                         when=b["when"], then=b["then"], stop=b["stop"]))
+            rs.pending.remove(p)
+        rs.rules.sort(key=lambda x: (x.priority, x.id))
+    except Exception:
+        log.exception("resolve_pending failed")

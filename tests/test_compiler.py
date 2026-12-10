@@ -7,7 +7,9 @@ import pytest
 
 from app.compiler import CompileError, compile_ruleset, compile_text, validate_compiled
 
-needs_key = pytest.mark.skipif(not (os.environ.get("LLM_API_KEY") or os.environ.get("LLM_KEYS")), reason="LLM_API_KEY not set")
+needs_key = pytest.mark.skipif(
+    os.environ.get("RUN_LIVE_LLM") != "1" or not (os.environ.get("LLM_API_KEY") or os.environ.get("LLM_KEYS")),
+    reason="live LLM tests run only with RUN_LIVE_LLM=1 and a key")
 
 
 def L(fact, op, value=None):

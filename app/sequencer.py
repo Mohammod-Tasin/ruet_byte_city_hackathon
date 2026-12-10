@@ -2,12 +2,12 @@
 import asyncio, logging
 from dataclasses import dataclass, field
 from . import bank, validate as V
-from .compiler import compile_ruleset, resolve_pending, CompileError
+from .compiler import compile_ruleset, resolve_pending, pending_ruleset, CompileError, CompileUnavailable
 from .models import ACK, MONEY_OUT
 from .session import Session, SESSIONS
 
 log = logging.getLogger("nightwatch.sequencer")
-COMPILE_BUDGET_S = 6.5  # keep every answer under the grader's 8 s
+COMPILE_BUDGET_S = 5.0  # keep every answer under the grader's 8 s
 
 
 @dataclass
@@ -16,6 +16,7 @@ class _Runtime:
     running: bool = False
     timer: asyncio.Task | None = None
     timer_seq: int | None = None
+    pump_task: asyncio.Task | None = None
 
 
 _RT: dict[str, _Runtime] = {}
@@ -71,7 +72,12 @@ def _same(a: dict, b: dict) -> bool:
 async def _compile(s: Session, rules) -> tuple[int, dict]:
     try:
         rs = await asyncio.wait_for(compile_ruleset(rules), COMPILE_BUDGET_S)
-    except (CompileError, asyncio.TimeoutError):
+    except (CompileUnavailable, asyncio.TimeoutError):  # LLM down / no key / too slow: rules pend, never 422
+        try:
+            rs = pending_ruleset(rules)
+        except CompileError:
+            return 422, {"error": "COMPILATION_FAILED"}
+    except CompileError:
         return 422, {"error": "COMPILATION_FAILED"}
     s.ruleset, s.default = rs, rs.default
     return 200, dict(ACK)
@@ -99,7 +105,7 @@ async def _process(s: Session, ev: dict) -> tuple[int, dict]:
 def _kick(s: Session, rt: _Runtime) -> None:
     if not rt.running:
         rt.running = True
-        asyncio.get_running_loop().create_task(_pump(s, rt))
+        rt.pump_task = asyncio.get_running_loop().create_task(_pump(s, rt))
 
 
 async def _pump(s: Session, rt: _Runtime) -> None:
@@ -140,7 +146,10 @@ def _cancel_timer(rt: _Runtime) -> None:
 
 async def _gap(s: Session, rt: _Runtime, missing: int) -> None:
     try:
-        await asyncio.sleep(((s.config or {}).get("gap_timeout_ms") or 1500) / 1000)
+        ms = (s.config or {}).get("gap_timeout_ms")
+        if not isinstance(ms, (int, float)) or isinstance(ms, bool) or ms != ms:
+            ms = 1500
+        await asyncio.sleep(min(max(ms, 0), 60000) / 1000)
     except asyncio.CancelledError:
         return
     rt.timer = rt.timer_seq = None

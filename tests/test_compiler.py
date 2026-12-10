@@ -156,26 +156,34 @@ def test_validate_freeze_default_false():
     bad(extra=1),
     bad(when={"fact": "a", "op": "gte", "value": 1, "junk": 2}),
     bad(when={"fact": "a", "op": "between", "value": 1}),
-    bad(when=L("a", "gte", "7000")),
-    bad(when=L("a", "gte", True)),
     bad(then={"decision": "DECLINE", "reason": "FRAUDY", "freeze": False}),
-    bad(when=L("a", "eq", [1, 2])),
+    bad(when=L("a", "eq", {"x": 1})),
     bad(when={"all": [{"all": [{"all": [{"all": [{"all": [{"all": [L("a", "eq", 1)]}]}]}]}]}]}),
-], ids=["extra_key", "leaf_extra_key", "bad_op", "str_gte", "bool_gte", "bad_reason", "list_eq", "nest_gt5"])
+], ids=["extra_key", "leaf_extra_key", "bad_op", "bad_reason", "dict_eq", "nest_gt5"])
 def test_validate_rejects(body):
     with pytest.raises(ValueError):  # validate_compiled raises ValueError
         validate_compiled(body)
 
 
+def test_mismatched_value_types_compile_but_never_match():
+    from app.models import CompiledRule, CompiledRuleset
+    from app.rules import evaluate
+    for v in ("7000", True, None, [1, 2]):
+        b = validate_compiled(bad(when=L("a", "gt", v)))
+        rs = CompiledRuleset("v", {"decision": "APPROVE", "reason": "NONE"},
+                             [CompiledRule("A", 1, True, b["when"], b["then"], False)])
+        assert evaluate(rs, lambda n: 9000)["decision"] == "APPROVE"
+
+
 RS = {"version": "R-x", "default": {"decision": "APPROVE", "reason": "NONE"}, "rules": []}
 
 
-def test_no_key_raises(monkeypatch):
+def test_no_key_pends(monkeypatch):
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     monkeypatch.delenv("LLM_KEYS", raising=False)
     rs = dict(RS, rules=[{"id": "A", "priority": 1, "enabled": True, "text": "x"}])
-    with pytest.raises(CompileError):
-        asyncio.run(compile_ruleset(rs))
+    out = asyncio.run(compile_ruleset(rs))  # no key = LLM unavailable: pending, never 422
+    assert out.rules == [] and [p["id"] for p in out.pending] == ["A"]
 
 
 @pytest.mark.parametrize("rules", [[], [{"id": "A", "priority": 1, "enabled": False, "text": "x"}]], ids=["empty", "all_disabled"])

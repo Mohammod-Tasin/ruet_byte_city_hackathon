@@ -31,7 +31,7 @@ REASONS = {"ACCOUNT_TAKEOVER", "MULE_ACTIVITY", "SOCIAL_ENGINEERING_SCAM", "CARD
 OPS = {"eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in", "contains_any", "is_missing"}
 MAX_DEPTH = 5
 ATTEMPT_TIMEOUT_S = 5.5
-TOTAL_BUDGET_S = 6.0
+TOTAL_BUDGET_S = 4.5
 MIN_RETRY_S = 1.0  # retry only if at least this much budget remains
 
 DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-4.1-mini",
@@ -60,20 +60,11 @@ def _cond(c, depth=0):
             raise ValueError("fact must be a non-empty string")
         if op not in OPS:
             raise ValueError(f"bad op {op!r}")
-        if op in ("gt", "gte", "lt", "lte"):
-            if not _int(val):
-                raise ValueError(f"{op} needs an integer value")
-        elif op in ("in", "not_in"):
-            if not isinstance(val, list):
-                raise ValueError(f"{op} needs a list")
-        elif op == "contains_any":
-            if not isinstance(val, list) or not all(isinstance(x, str) for x in val):
-                raise ValueError("contains_any needs a list of strings")
-        elif op == "is_missing":
+        if op == "is_missing":
             val = None  # RL §1.4: value ignored
-        else:  # eq / neq
-            if val is not None and not isinstance(val, (str, int, bool)):
-                raise ValueError(f"{op} needs a scalar value")
+        elif isinstance(val, dict):
+            raise ValueError(f"{op} value must be a scalar or list")
+        # any other JSON type is kept: rules.py evaluates type mismatches to false (RL §1.4)
         if isinstance(val, list):
             val = list(val)
         return {"fact": fact, "op": op, "value": val}
@@ -193,10 +184,10 @@ def _config():
     then the optional LLM_FALLBACK_* pair (so it is used only when every primary pair is exhausted)."""
     prov = os.environ.get("LLM_PROVIDER", "").strip().lower()
     if prov not in DEFAULT_MODELS:
-        raise CompileError(f"unknown or unset LLM_PROVIDER {prov!r}")
+        raise CompileUnavailable(f"unknown or unset LLM_PROVIDER {prov!r}")
     keys = _csv("LLM_KEYS", "LLM_API_KEY")
     if not keys:
-        raise CompileError("LLM_KEYS / LLM_API_KEY not set")
+        raise CompileUnavailable("LLM_KEYS / LLM_API_KEY not set")
     models = _csv("LLM_MODELS", "LLM_MODEL") or [DEFAULT_MODELS[prov]]
     pairs = [(prov, k, m, i) for m in models for i, k in enumerate(keys)]
     spec = os.environ.get("LLM_FALLBACKS", "").strip()
@@ -349,9 +340,8 @@ def _check_decision(d, what):
     return {"decision": d["decision"], "reason": d["reason"]}
 
 
-async def compile_ruleset(ruleset: dict) -> CompiledRuleset:
-    """[Tasin] English ruleset -> CompiledRuleset. Raises CompileError."""
-    start = time.monotonic()
+def _prepare(ruleset):
+    """Validate structure + default; -> (default, enabled rule dicts). Raises plain CompileError."""
     if not isinstance(ruleset, dict) or not isinstance(ruleset.get("rules"), list):
         raise CompileError("ruleset must be an object with a rules list")
     default = _check_decision(ruleset.get("default"), "default")
@@ -362,16 +352,31 @@ async def compile_ruleset(ruleset: dict) -> CompiledRuleset:
             raise CompileError("rule needs id, integer priority, text")
         if r.get("enabled") is True:
             metas.append(r)
+    return default, metas
+
+
+def _pend(r):
+    return {"id": r["id"], "priority": r["priority"], "enabled": True, "text": r["text"]}
+
+
+def pending_ruleset(ruleset: dict) -> CompiledRuleset:
+    """All enabled rules pending (LLM unavailable / timed out); resolve_pending fills them in later."""
+    default, metas = _prepare(ruleset)
+    return CompiledRuleset(version=str(ruleset.get("version", "")), default=default, rules=[],
+                           pending=[_pend(r) for r in metas])
+
+
+async def compile_ruleset(ruleset: dict) -> CompiledRuleset:
+    """[Tasin] English ruleset -> CompiledRuleset. Raises CompileError."""
+    start = time.monotonic()
+    default, metas = _prepare(ruleset)
     _load_cache()
-    if any(hashlib.sha256(r["text"].encode("utf-8")).hexdigest() not in _mem for r in metas):
-        _config()  # fail fast, before any network; fully cached rulesets need no key
-        _system_prompt()
     deadline = start + TOTAL_BUDGET_S
     results = await asyncio.gather(*(compile_text(r["text"], deadline) for r in metas), return_exceptions=True)
     rules, pending = [], []
     for r, b in zip(metas, results):
         if isinstance(b, CompileUnavailable):  # quota / network / timeout: keep the rule as pending
-            pending.append({"id": r["id"], "priority": r["priority"], "enabled": True, "text": r["text"]})
+            pending.append(_pend(r))
         elif isinstance(b, CompileError):
             raise b
         elif isinstance(b, BaseException):  # defensive: never leak anything but the type
@@ -386,24 +391,43 @@ async def compile_ruleset(ruleset: dict) -> CompiledRuleset:
     return CompiledRuleset(version=str(ruleset.get("version", "")), default=default, rules=rules, pending=pending)
 
 
-PENDING_BUDGET_S = 3.0
+PENDING_BUDGET_S = 1.0
+RETRY_COOLDOWN_S = 20.0
 
 
-async def resolve_pending(rs: CompiledRuleset, budget: float = PENDING_BUDGET_S) -> None:
-    """Try to compile the still-pending rules (cache first, then LLM) within `budget`; compiled ones are put in
-    place in (priority, id) order, the rest stay pending. Never raises."""
-    if rs is None or not rs.pending:
-        return
-    try:
-        deadline = time.monotonic() + budget
-        todo = list(rs.pending)
-        results = await asyncio.gather(*(compile_text(p["text"], deadline) for p in todo), return_exceptions=True)
-        for p, b in zip(todo, results):
-            if isinstance(b, BaseException):
-                continue
+def _cached(text: str):
+    _load_cache()
+    b = _mem.get(hashlib.sha256(text.encode("utf-8")).hexdigest())
+    return copy.deepcopy(b) if b is not None else None
+
+
+def _adopt(rs, todo, bodies):
+    for p, b in zip(todo, bodies):
+        if isinstance(b, dict):
             rs.rules.append(CompiledRule(id=p["id"], priority=p["priority"], enabled=True,
                                          when=b["when"], then=b["then"], stop=b["stop"]))
             rs.pending.remove(p)
-        rs.rules.sort(key=lambda x: (x.priority, x.id))
+    rs.rules.sort(key=lambda x: (x.priority, x.id))
+
+
+async def resolve_pending(rs: CompiledRuleset, budget: float = PENDING_BUDGET_S) -> None:
+    """Cached pending rules resolve instantly; the LLM is tried at most once per RETRY_COOLDOWN_S, within `budget`.
+    The rest stay pending. Never raises."""
+    if rs is None or not rs.pending:
+        return
+    try:
+        todo = list(rs.pending)
+        _adopt(rs, todo, [_cached(p["text"]) for p in todo])
+        if not rs.pending or time.monotonic() < rs.next_retry:
+            return
+        deadline = time.monotonic() + budget
+        todo = list(rs.pending)
+        results = await asyncio.wait_for(
+            asyncio.gather(*(compile_text(p["text"], deadline) for p in todo), return_exceptions=True), budget + 0.5)
+        _adopt(rs, todo, results)
+        if rs.pending:
+            rs.next_retry = time.monotonic() + RETRY_COOLDOWN_S
+    except asyncio.TimeoutError:
+        rs.next_retry = time.monotonic() + RETRY_COOLDOWN_S
     except Exception:
         log.exception("resolve_pending failed")

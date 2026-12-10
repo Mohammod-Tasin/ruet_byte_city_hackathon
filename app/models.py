@@ -40,4 +40,5 @@ class CompiledRuleset:
     version: str
     default: dict         # decision, reason
     rules: list = field(default_factory=list)  # sorted by (priority, id codepoint)
+    next_retry: float = 0.0  # time.monotonic() before which LLM retries of pending rules are skipped
     pending: list = field(default_factory=list)  # [{id, priority, enabled, text}] not compiled yet (LLM quota/network)

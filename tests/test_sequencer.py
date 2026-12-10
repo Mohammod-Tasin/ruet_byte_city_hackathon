@@ -157,3 +157,39 @@ def test_rush_hour_30_concurrent(stubs, monkeypatch):
     assert took < 8 and all(r[0] == 200 for r in res)
     assert [r[1]["seq"] for r in res] == seqs  # each caller got its own response
     assert stubs == list(range(2, 32))         # processed strictly in order
+
+
+def test_gap_gives_up_all_missing_at_once(stubs):
+    async def go():
+        await sequencer.submit(start(gap=300))
+        t0 = time.monotonic()
+        r = await sequencer.submit(ev(8))  # 2..7 lost
+        waited = time.monotonic() - t0
+        late = [await sequencer.submit(ev(i)) for i in range(2, 8)]
+        return r, waited, late
+    r, waited, late = run(go())
+    assert r[0] == 200 and 0.25 <= waited < 1.0
+    assert late == [(409, {"error": "STALE_SEQ"})] * 6
+    assert SESSIONS["S"].given_up == set(range(2, 8)) and [c[1] for c in stubs] == [8]
+
+
+def test_duplicate_ignores_unknown_fields_and_received_at(stubs):
+    async def go():
+        await sequencer.submit(start())
+        r1 = await sequencer.submit(ev(2))
+        d = ev(2, mystery="x", received_at="2026-12-10T23:00:00+06:00")
+        d["customer"] = {**CUST, "extra": 1}
+        return r1, await sequencer.submit(d)
+    r1, r2 = run(go())
+    assert r1 == r2 and [c[1] for c in stubs] == [2]
+
+
+def test_duplicate_defined_field_mismatch(stubs):
+    async def go():
+        await sequencer.submit(start())
+        await sequencer.submit(ev(2))
+        a = await sequencer.submit(ev(2, geo="Khulna"))
+        b = await sequencer.submit({**ev(2), "customer": {**CUST, "home_geo": "Sylhet"}})
+        c = await sequencer.submit({**ev(2), "ts": "2026-12-10T22:30:01+06:00"})
+        return a, b, c
+    assert run(go()) == ((409, {"error": "PAYLOAD_MISMATCH"}),) * 3

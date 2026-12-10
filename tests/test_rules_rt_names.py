@@ -243,9 +243,9 @@ def test_lookup_called_only_for_needed_facts_enabled():
     assert "dis" not in seen
 
 
-@pytest.mark.skip(reason="AMBIGUOUS: not_in with fact of a type no element shares ('a' not_in [1,2]). RL 1.4 says type mismatch -> false incl not_in, but also 'element of different type never equals' -> true")
 def test_not_in_type_mismatch():
-    assert evaluate(RS(R(L("a", "not_in", [1, 2]))), lk({"a": "x"}))["matched_rules"] == []
+    assert evaluate(RS(R(L("a", "not_in", [1, 2]))), lk({"a": "x"}))["matched_rules"] == ["R"]
+    assert evaluate(RS(R(L("a", "in", [1, 2]))), lk({"a": "x"}))["matched_rules"] == []
 
 
 @pytest.mark.skip(reason="AMBIGUOUS: float facts/values; RL says every number is whole, so behaviour for 1.5 is undefined")

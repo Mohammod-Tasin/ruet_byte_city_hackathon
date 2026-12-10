@@ -21,8 +21,51 @@ class _Runtime:
 _RT: dict[str, _Runtime] = {}
 
 
+_ENV = ("session_id", "seq", "type", "ts")  # received_at excluded (problem S.7.2: no pipeline step uses it)
+_CUSTOMER = ("id", "segment", "age_band", "account_age_days", "last_active_days", "avg_monthly_out", "home_geo")
+_CP = ("account_id", "bank", "name", "first_seen")
+_BEN = ("account_id", "bank", "name")
+_MERCH = ("id", "category", "country")
+_CFG = ("night_start", "night_end", "hold_capacity_per_hour", "gap_timeout_ms", "accounts", "rules")
+_ACC = ("account_id", "customer_id", "balance")
+# S.7.3: fields per type; a tuple value (name, subfields) means a nested block
+_TYPE_FIELDS = {
+    "ANALYST_VERDICT": ("ref_seq", "verdict"),
+    "BENEFICIARY_ADD": (("customer", _CUSTOMER), ("beneficiary", _BEN)),
+    "BILL_PAY": (("customer", _CUSTOMER), "account_id", "amount", "biller_category"),
+    "CARD_TXN": (("customer", _CUSTOMER), "account_id", "amount", "card_id", ("merchant", _MERCH), "entry_mode"),
+    "DEVICE_CHANGE": (("customer", _CUSTOMER), "old_device_id", "new_device_id"),
+    "LOGIN": (("customer", _CUSTOMER), "device_id", "geo", "success"),
+    "MFS_CASHOUT": (("customer", _CUSTOMER), "account_id", "amount", "agent_id", "geo", "memo"),
+    "PASSWORD_RESET": (("customer", _CUSTOMER), "device_id", "method"),
+    "REMITTANCE_IN": (("customer", _CUSTOMER), "account_id", "amount", "source_country"),
+    "RULES_UPDATE": ("rules",),
+    "SALARY_CREDIT": (("customer", _CUSTOMER), "account_id", "amount", "source"),
+    "SESSION_END": (),
+    "SESSION_START": (("config", _CFG),),
+    "SIM_SWAP": (("customer", _CUSTOMER),),
+    "TRANSFER": (("customer", _CUSTOMER), "account_id", "amount", "rail", "device_id", "geo", ("counterparty", _CP), "memo"),
+}
+
+
+def _proj(v, keys):
+    if not isinstance(v, dict):
+        return v
+    out = {k: v.get(k) for k in keys}
+    if "accounts" in out and isinstance(out["accounts"], list):
+        out["accounts"] = [_proj(a, _ACC) for a in out["accounts"]]
+    return out
+
+
 def _same(a: dict, b: dict) -> bool:
-    return {k: v for k, v in a.items() if k != "received_at"} == {k: v for k, v in b.items() if k != "received_at"}
+    """Equal on the S.7 fields of the event type only: unknown extras and received_at are ignored."""
+    spec = _TYPE_FIELDS.get(a.get("type"))
+    if spec is None or a.get("type") != b.get("type"):
+        return {k: v for k, v in a.items() if k != "received_at"} == {k: v for k, v in b.items() if k != "received_at"}
+    for k in _ENV + tuple(f for f in spec if isinstance(f, str)):
+        if a.get(k) != b.get(k):
+            return False
+    return all(_proj(a.get(f[0]), f[1]) == _proj(b.get(f[0]), f[1]) for f in spec if isinstance(f, tuple))
 
 
 async def _compile(s: Session, rules) -> tuple[int, dict]:
@@ -100,8 +143,10 @@ async def _gap(s: Session, rt: _Runtime, missing: int) -> None:
         return
     rt.timer = rt.timer_seq = None
     if s.next_seq == missing and missing not in rt.pending and not rt.running:
-        s.given_up.add(missing)
-        s.next_seq = missing + 1
+        # one timeout covers every missing seq below the lowest parked one
+        upto = min(rt.pending) if rt.pending else missing + 1
+        s.given_up.update(range(missing, upto))
+        s.next_seq = upto
         _kick(s, rt)
         _arm(s, rt)
 

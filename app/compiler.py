@@ -102,7 +102,7 @@ def validate_compiled(obj) -> dict:
     if not isinstance(freeze, bool):
         raise ValueError("freeze must be bool")
     if freeze and then["decision"] != "DECLINE":
-        raise ValueError("freeze only allowed with DECLINE")
+        freeze = False  # freeze is meaningful only with DECLINE (RL §1.3): coerce, don't reject the ruleset
     if not isinstance(obj["stop"], bool):
         raise ValueError("stop must be bool")
     return {"when": _cond(obj["when"]),
@@ -193,6 +193,9 @@ def _config():
         raise CompileError("LLM_KEYS / LLM_API_KEY not set")
     models = _csv("LLM_MODELS", "LLM_MODEL") or [DEFAULT_MODELS[prov]]
     pairs = [(prov, k, m, i) for m in models for i, k in enumerate(keys)]
+    mkey = os.environ.get("MISTRAL_KEY", "").strip()  # Gemini pairs -> Mistral -> everything after
+    if mkey:
+        pairs.append(("mistral", mkey, os.environ.get("MISTRAL_MODEL", "").strip() or DEFAULT_MODELS["mistral"], 0))
     spec = os.environ.get("LLM_FALLBACKS", "").strip()
     if not spec and os.environ.get("LLM_FALLBACK_KEY", "").strip():  # legacy single fallback
         spec = "%s|%s|LLM_FALLBACK_KEY" % (os.environ.get("LLM_FALLBACK_PROVIDER", "meta").strip(),
@@ -259,7 +262,7 @@ async def _call_llm(text: str, prov: str, key: str, model: str) -> str:
 
 _exhausted: dict = {}  # (key, model) -> monotonic time until which the pair is skipped
 EXHAUSTED_FOR_S = 60.0
-FAILOVER_STATUS = {401, 403, 404, 429, 500, 502, 503, 504}
+FAILOVER_STATUS = {401, 402, 403, 404, 429, 500, 502, 503, 504}
 
 
 async def compile_text(text: str, _deadline: float | None = None) -> dict:

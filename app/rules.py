@@ -81,10 +81,8 @@ def _leaf(fact: str, op: str, value: Any, lookup: Callable[[str], Any]) -> bool:
             return False
         if not value:
             return op == "not_in"  # empty array: in is false, not_in is true
-        # RL §1.4: the leaf is false if the fact is of a type the operator or
-        # value does not accept. The fact's type must match an element's type.
-        if not any(_same_json_type(f, e) for e in value):
-            return False
+        # RL §1.4: "an element of a different type never equals the fact" -> in is
+        # false and not_in is true when no element shares the fact's type.
         hit = any(_json_equal(f, e) for e in value)
         return hit if op == "in" else not hit
 

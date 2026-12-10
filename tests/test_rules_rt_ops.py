@@ -55,7 +55,7 @@ CASES = [
     # not_in
     ("not_in", [1, 2], 3, True), ("not_in", [1, 2], 1, False), ("not_in", [], 1, True),
     ("not_in", [], "x", True), ("not_in", ["a"], "A", True), ("not_in", ["a"], "a", False),
-    pytest.param("not_in", [1], True, True, marks=pytest.mark.skip(reason="AMBIGUOUS: not_in, fact type matches no element type")), pytest.param("not_in", [True], 1, True, marks=pytest.mark.skip(reason="AMBIGUOUS: not_in, fact type matches no element type")), pytest.param("not_in", [0], False, True, marks=pytest.mark.skip(reason="AMBIGUOUS: not_in, fact type matches no element type")),
+    ("not_in", [1], True, True), ("not_in", [True], 1, True), ("not_in", [0], False, True),
     ("not_in", [1], M, False), ("not_in", [1], None, False), ("not_in", ["a"], M, False),
     ("not_in", ["a"], None, False), ("not_in", [BIG], BIG, False), ("not_in", [BIG], BIG + 1, True),
     ("not_in", [1, "a"], "b", True), ("not_in", [""], "", False),

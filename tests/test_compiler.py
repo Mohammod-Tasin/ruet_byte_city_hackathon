@@ -149,12 +149,10 @@ def test_validate_freeze_default_false():
     bad(when={"fact": "a", "op": "between", "value": 1}),
     bad(when=L("a", "gte", "7000")),
     bad(when=L("a", "gte", True)),
-    bad(then={"decision": "APPROVE", "reason": "NONE", "freeze": True}),
-    bad(then={"decision": "HOLD", "reason": "NONE", "freeze": True}),
     bad(then={"decision": "DECLINE", "reason": "FRAUDY", "freeze": False}),
     bad(when=L("a", "eq", [1, 2])),
     bad(when={"all": [{"all": [{"all": [{"all": [{"all": [{"all": [L("a", "eq", 1)]}]}]}]}]}]}),
-], ids=["extra_key", "leaf_extra_key", "bad_op", "str_gte", "bool_gte", "freeze_approve", "freeze_hold", "bad_reason", "list_eq", "nest_gt5"])
+], ids=["extra_key", "leaf_extra_key", "bad_op", "str_gte", "bool_gte", "bad_reason", "list_eq", "nest_gt5"])
 def test_validate_rejects(body):
     with pytest.raises(ValueError):  # validate_compiled raises ValueError
         validate_compiled(body)
@@ -190,7 +188,7 @@ def _failover_env(monkeypatch, tmp_path, calls, bad):
     monkeypatch.setenv("LLM_PROVIDER", "gemini")
     monkeypatch.setenv("LLM_KEYS", "k1,k2")
     monkeypatch.setenv("LLM_MODELS", "m1,m2")
-    for v in ("LLM_FALLBACK_PROVIDER", "LLM_FALLBACK_KEY", "LLM_FALLBACK_MODEL"):
+    for v in ("LLM_FALLBACK_PROVIDER", "LLM_FALLBACK_KEY", "LLM_FALLBACK_MODEL", "LLM_FALLBACKS", "MISTRAL_KEY", "MISTRAL_MODEL"):
         monkeypatch.delenv(v, raising=False)  # .env may define a fallback pair
     monkeypatch.setenv("COMPILE_CACHE_PATH", str(tmp_path / "c.json"))
     monkeypatch.setattr(compiler, "_mem", {})
@@ -268,3 +266,33 @@ def test_fallbacks_list_order_and_env_keys(monkeypatch, tmp_path):
     assert calls[-2:] == [("mk", "mm"), ("fk", "fm")]  # listed order; entry with unset key skipped
     assert ("mk", "mm") in [(k, m) for _, k, m, _ in c._config()]
     assert [p for p, *_ in c._config()][-2:] == ["mistral", "meta"]
+
+
+def test_freeze_coerced_on_non_decline():
+    for dec in ("APPROVE", "HOLD"):
+        b = case(L("a", "eq", 1), dec, "NONE", True, False)
+        assert validate_compiled(b)["then"]["freeze"] is False
+    assert validate_compiled(case(L("a", "eq", 1), "DECLINE", "NONE", True, False))["then"]["freeze"] is True
+
+
+def test_402_cools_pair_down_and_mistral_order(monkeypatch, tmp_path):
+    import httpx
+    calls = []
+    c = _failover_env(monkeypatch, tmp_path, calls, bad=set())
+    monkeypatch.setenv("MISTRAL_KEY", "mk")
+    monkeypatch.setenv("MISTRAL_MODEL", "mm")
+    monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
+    monkeypatch.setenv("LLM_FALLBACK_MODEL", "fm")
+    assert [(p, m) for p, _, m, _ in c._config()][-2:] == [("mistral", "mm"), ("meta", "fm")]  # Gemini -> Mistral -> Meta
+
+    async def fake(text, prov, key, model):
+        calls.append(key)
+        if key != "fk":
+            raise httpx.HTTPStatusError("x", request=httpx.Request("POST", "http://x"), response=httpx.Response(402))
+        return _OK
+    monkeypatch.setattr(c, "_call_llm", fake)
+    asyncio.run(c.compile_text("t402"))
+    assert calls == ["k1", "k2", "k1", "k2", "mk", "fk"]  # one try each: 402 skips the pair, no repeat
+    calls.clear()
+    asyncio.run(c.compile_text("t402b"))
+    assert calls == ["fk"]  # all 402 pairs are cooling down

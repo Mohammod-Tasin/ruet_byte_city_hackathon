@@ -180,11 +180,12 @@ def test_lookup_raising_never_escapes():
     ("in", ["1"], 1, False),
     ("not_in", [1, 2], 3, True), ("not_in", [1, 2], 1, False),
     ("not_in", [], 1, True),
-    # the fact is of a type the value does not accept -> the leaf is false
-    # (RL §1.4: this includes not_in)
-    ("not_in", [1], True, False),
-    ("not_in", [1], "1", False),
-    ("not_in", [True], 1, False),
+    # no element shares the fact's type: an element of another type never equals
+    # (RL §1.4) -> in false, not_in true
+    ("not_in", [1], True, True),
+    ("not_in", [1], "1", True),
+    ("not_in", [True], 1, True),
+    ("in", [1], "1", False),
     # contains_any
     ("contains_any", ["cash"], "Cash", True),
     ("contains_any", ["CASH"], "cash", True),
@@ -230,7 +231,7 @@ def test_null_fact_is_false_for_every_other_operator(op, value):
 
 @pytest.mark.parametrize("op,value", [
     ("eq", 1), ("neq", 1), ("gt", 1), ("gte", 1), ("lt", 1), ("lte", 1),
-    ("in", [1]), ("not_in", [1]), ("contains_any", ["x"]),
+    ("in", [1]), ("contains_any", ["x"]),
 ])
 def test_wrong_type_fact_is_false(op, value):
     rs = ruleset(rule(when=leaf("a", op, value)))

@@ -1,6 +1,6 @@
 # Night Watch
 
-Fraud-decision service for the RUET CSE Fest "Byte City" AI Hackathon (Python 3.12, FastAPI).
+Fraud-decision service for the RUET CSE Fest "Byte City" AI Hackathon (FastAPI; Python 3.12 in the Docker image).
 A bank sends it a night of events (logins, SIM swaps, transfers, cash-outs, card payments, analyst verdicts, …) and
 gets back, for every money-out event, a decision (`APPROVE` / `HOLD` / `DECLINE`), reason codes, matched rules and
 the facts they read. The fraud rules arrive as **plain English** and are compiled to the Rule Language by an LLM.
@@ -47,13 +47,13 @@ Configuration (environment or a git-ignored `.env`; without a key only cached ru
 | `LLM_PROVIDER`, `LLM_API_KEY` or `LLM_KEYS` (comma list), `LLM_MODEL` or `LLM_MODELS` | primary provider (`gemini`, `openai`, `anthropic`) |
 | `CEREBRAS_KEY` (`CEREBRAS_MODEL`) | default fallback after the primary pairs |
 | `LLM_FALLBACKS` | explicit fallback list, e.g. `oai\|https://api.cerebras.ai/v1\|qwen-3.8-27b\|CEREBRAS_KEY` |
-| `COMPILE_CACHE_PATH` | compile cache file; `tests/nights/rule_cache.json` serves the practice nights with no key |
+| `COMPILE_CACHE_PATH` | compile cache file; `tests/nights/rule_cache.json` is used only if this variable points to it (then the practice nights compile with no key) |
 
 ## Tests
 
 ```bash
-pytest -q                                   # ~1,900 tests; live-LLM tests are skipped
-RUN_LIVE_LLM=1 pytest tests/test_compiler.py   # 30 live compile cases (uses your API keys)
+python -m pytest -q                         # about 1,870 tests; live-LLM ones are skipped
+RUN_LIVE_LLM=1 python -m pytest tests/test_compiler.py   # 30 live compile cases (uses your API keys)
 python tests/replay_night.py docs/Night_Watch_Night_0.json https://api.bitecity.shikhor.net
 python tests/replay_night.py tests/nights https://api.bitecity.shikhor.net
 python tests/replay_inprocess.py            # no server: Night 0 + 8 nights, in-process (add --url <base> to go live)
@@ -64,12 +64,16 @@ out-of-order, gap/stale, duplicates, validation/isolation). Both replay runners 
 reason codes, matched rules, actions, `balance_after` and every expected fact: 151/151 deliveries pass.
 Red-team suites: `tests/test_features_redteam.py`, `tests/test_rules_rt_*.py`, `tests/test_pipeline_redteam.py`.
 
+## Audit & oracle
+
+`audit/` holds compliance audits. `tests/oracle/` holds an independent differential oracle plus 42 generated nights
+(run: `python tests/oracle/run_oracle.py`).
+
 ## Deploy
 
 Docker image (`Dockerfile`, Python 3.12-slim, one uvicorn worker) run with `docker-compose.yml` on a VPS behind Caddy
 (TLS, reverse proxy to the `bytecity_net` network). `.env` holds the keys; `./data` is mounted at `/app/data` for the
-compile cache. The VPS is updated manually with `/opt/bytecity/deploy.sh`; `.github/workflows/deploy.yml`
-is the automatic variant (its SSH step currently fails).
+compile cache. Deployment is **manual**: run `/opt/bytecity/deploy.sh` on the VPS (merging to `main` does not deploy).
 
 ## AI tools used
 

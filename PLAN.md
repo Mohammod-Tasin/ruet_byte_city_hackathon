@@ -48,20 +48,21 @@ POST /decide ─► main.py: parse JSON (else 400 MALFORMED_JSON)
   (`4980553`, `1b1d8c7`, `98e532`..`ca284e1`). Never returns HTTP 500 (junk / deeply nested JSON → 400 MALFORMED_JSON).
 - Replay evidence: Night 0 7/7 + 8 hand-computed nights 144/144 = **151/151**, via both `tests/replay_night.py`
   (httpx against a local server) and `tests/replay_inprocess.py` (A's runner, in-process). Compile cache only, no live LLM calls.
-- `pytest -q` (live LLM tests off): **1855 passed, 34 skipped**. Red-team suites: features (741), rules (386 + 28), pipeline (29+).
+- `python -m pytest -q` (live LLM tests off): **1855 passed, 34 skipped**. Red-team suites: features (741), rules (386 + 28), pipeline (29+).
 - LLM compiler: **Cerebras `qwen-3.8-27b` 30/30** on the live compile cases (Night 0 + 12 + 15 new; 1.3–3.8 s each) — `5a3ba31`.
   Live tests run only with `RUN_LIVE_LLM=1`.
 - Resilient compile: a rule that cannot be compiled because of LLM quota / network failure becomes a pending rule and is
   resolved at the next money-out event; 422 only on invalid output twice (`97df2e9`).
 - Failover order: Gemini pairs → Cerebras (generic OpenAI-compatible `oai|<base_url>|<model>|<KEY_ENV>`) (`dcb14da`);
   Mistral / Meta are not in the default order (still usable via `LLM_FALLBACKS`).
-- Deploy: **manual** via `/opt/bytecity/deploy.sh` on the VPS, because the GitHub Actions SSH step fails.
+- Deploy: **manual** via `/opt/bytecity/deploy.sh` on the VPS, (not on merge; `.github/workflows/deploy.yml` removed).
+- Sequencer: a huge parked seq no longer builds a giant `given_up` set (DoS fix, `5e2ac04`).
+- Audit / oracle: `audit/` reports; `tests/oracle/` independent differential oracle + 42 generated nights: 827/831, all remaining mismatches were harness artifacts (final count may be updated).
 
 ### REMAINS until 22:05 (no commits after 22:00)
 - [ ] README (architecture, how to run, AI tools used).
 - [ ] Final deploy (`/opt/bytecity/deploy.sh`) + final replay against the live URL.
 - [ ] Record the DEPLOYED commit hash.
-- [ ] Disable the GitHub workflow.
 - [ ] Explanation video.
 - [ ] Submission form.
 - [ ] Repo public between 22:00 and 22:05.

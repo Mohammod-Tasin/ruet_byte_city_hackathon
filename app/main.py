@@ -13,7 +13,11 @@ async def health():
     return {"status": "ok"}
 
 
-@app.post("/decide")
+# Swagger-only: shows a JSON body box on /docs. The body is still parsed by hand below (400 MALFORMED_JSON etc.).
+_BODY_DOC = {"requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object"}}}}}
+
+
+@app.post("/decide", openapi_extra=_BODY_DOC)
 async def decide(request: Request):
     try:
         event = json.loads(await request.body())

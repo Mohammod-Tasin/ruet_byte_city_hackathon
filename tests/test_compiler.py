@@ -229,3 +229,25 @@ def test_all_pairs_exhausted_raises_fast(monkeypatch, tmp_path):
     with pytest.raises(CompileError):
         asyncio.run(c.compile_text("text again"))
     assert calls == []
+
+
+def test_fallback_used_only_after_primary_exhausted(monkeypatch, tmp_path):
+    calls = []
+    c = _failover_env(monkeypatch, tmp_path, calls,
+                      bad={(k, m) for k in ("k1", "k2") for m in ("m1", "m2")})
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "meta")
+    monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
+    monkeypatch.setenv("LLM_FALLBACK_MODEL", "fm")
+    assert asyncio.run(c.compile_text("text"))["then"]["decision"] == "HOLD"
+    assert calls == [("k1", "m1"), ("k2", "m1"), ("k1", "m2"), ("k2", "m2"), ("fk", "fm")]
+    calls.clear()
+    asyncio.run(c.compile_text("text two"))
+    assert calls == [("fk", "fm")]
+
+
+def test_fallback_untouched_when_primary_works(monkeypatch, tmp_path):
+    calls = []
+    c = _failover_env(monkeypatch, tmp_path, calls, bad=set())
+    monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
+    asyncio.run(c.compile_text("text"))
+    assert calls == [("k1", "m1")]

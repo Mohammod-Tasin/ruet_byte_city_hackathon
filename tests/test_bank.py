@@ -72,10 +72,11 @@ def test_ruleset_none_uses_default():
 def test_approve_debits_and_facts_and_explanation():
     s = sess([rule("R-1", "APPROVE", {"fact": "event.memo", "op": "eq", "value": "x"}, reason="NONE")])
     b = run(s, ev(memo="x"))
-    assert b["balance_after"] == 99000 and b["facts"] == {"event.memo": "x"}
-    assert "R-1" in b["explanation"] and "event.memo=x" in b["explanation"]
-    b = run(s, ev(seq=3))  # fact missing -> null
-    assert b["facts"] == {"event.memo": None} and b["matched_rules"] == []
+    # Problem §8.2: "Do not echo event.* fields"
+    assert b["balance_after"] == 99000 and b["facts"] == {}
+    assert "R-1" in b["explanation"]
+    b = run(s, ev(seq=3))
+    assert b["facts"] == {} and b["matched_rules"] == []
 
 
 def test_internal_approve_credits_receiver():
@@ -188,3 +189,11 @@ def test_never_raises():
     s = sess([rule("R", "APPROVE")])
     assert bank.process(s, {"type": "TRANSFER"})[0] == 200  # missing fields
     assert bank.process(s, None)[0] == 200
+
+
+def test_unknown_verdict_value_leaves_hold_open():
+    # §10.4: only FRAUD / LEGIT resolve a hold
+    s = sess([rule("H", "HOLD")])
+    _held(s)
+    run(s, {"type": "ANALYST_VERDICT", "seq": 3, "ref_seq": 2, "verdict": "MAYBE"})
+    assert s.holds[2]["open"] and s.balances["A-1"] == 99000

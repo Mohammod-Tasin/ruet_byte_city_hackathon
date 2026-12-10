@@ -17,7 +17,7 @@ async def health():
 async def decide(request: Request):
     try:
         event = json.loads(await request.body())
-    except ValueError:
+    except (ValueError, RecursionError):  # deeply nested JSON raises RecursionError, not ValueError
         event = None
     if not isinstance(event, dict):
         return JSONResponse({"error": "MALFORMED_JSON"}, 400)

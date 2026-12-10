@@ -45,6 +45,8 @@ def _leaf(fact: str, op: str, value: Any, lookup: Callable[[str], Any]) -> bool:
         return False
 
     if op in ("eq", "neq"):
+        if value is None:
+            return False  # RL §1.4: a null value is no type; only is_missing tests null
         # Same JSON type required: bool != int, int != str.
         if isinstance(f, bool) != isinstance(value, bool):
             return False

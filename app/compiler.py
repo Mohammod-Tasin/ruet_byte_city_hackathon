@@ -62,8 +62,7 @@ def _cond(c, depth=0):
             if not isinstance(val, list) or not all(isinstance(x, str) for x in val):
                 raise ValueError("contains_any needs a list of strings")
         elif op == "is_missing":
-            if val is not None:
-                raise ValueError("is_missing value must be null")
+            val = None  # RL §1.4: value ignored
         else:  # eq / neq
             if val is not None and not isinstance(val, (str, int, bool)):
                 raise ValueError(f"{op} needs a scalar value")

@@ -24,7 +24,7 @@ def _body(decision, reasons, matched, actions, balance, facts=None, explanation=
 def _verdict(session: Session, ev: dict) -> None:
     ref, verdict = ev.get("ref_seq"), ev.get("verdict")
     h = session.holds.get(ref)
-    if h and h.get("open"):
+    if h and h.get("open") and verdict in ("FRAUD", "LEGIT"):  # ง10.4
         acc, amt = h["account_id"], h["amount"]
         if verdict == "FRAUD":
             session.balances[acc] = session.balances.get(acc, 0) + amt  # released
@@ -70,6 +70,8 @@ def _money(session: Session, ev: dict) -> dict:
         matched, freeze = list(res["matched_rules"]), bool(res["freeze"])
         facts = {}
         for n in rules.fact_names(rs):
+            if n.startswith("event."):  # Problem ยง8.2: "Do not echo event.* fields"
+                continue
             v = lookup(n)
             facts[n] = None if v is MISSING else v
 

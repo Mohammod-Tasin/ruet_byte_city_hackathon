@@ -31,7 +31,9 @@ TOTAL_BUDGET_S = 6.0
 MIN_RETRY_S = 1.0  # retry only if at least this much budget remains
 
 DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-4.1-mini",
-                  "gemini": "gemini-2.0-flash"}
+                  "gemini": "gemini-2.0-flash", "meta": "muse-spark-1.3"}
+# OpenAI-compatible chat/completions providers -> base URL (Meta: https://dev.meta.ai/docs/protocols/chat-completions)
+OPENAI_COMPAT = {"openai": "https://api.openai.com/v1", "meta": "https://api.meta.ai/v1"}
 
 # ---------------------------------------------------------------- validation
 
@@ -180,7 +182,8 @@ def _csv(*names):
 
 
 def _config():
-    """-> (provider, [(key, model, key_index)]) in preference order: best model first, every key per model."""
+    """-> [(provider, key, model, key_index)] in preference order: best model first, every key per model,
+    then the optional LLM_FALLBACK_* pair (so it is used only when every primary pair is exhausted)."""
     prov = os.environ.get("LLM_PROVIDER", "").strip().lower()
     if prov not in DEFAULT_MODELS:
         raise CompileError(f"unknown or unset LLM_PROVIDER {prov!r}")
@@ -188,7 +191,16 @@ def _config():
     if not keys:
         raise CompileError("LLM_KEYS / LLM_API_KEY not set")
     models = _csv("LLM_MODELS", "LLM_MODEL") or [DEFAULT_MODELS[prov]]
-    return prov, [(k, m, i) for m in models for i, k in enumerate(keys)]
+    pairs = [(prov, k, m, i) for m in models for i, k in enumerate(keys)]
+    fkey = os.environ.get("LLM_FALLBACK_KEY", "").strip()
+    if fkey:
+        fprov = os.environ.get("LLM_FALLBACK_PROVIDER", "meta").strip().lower()
+        if fprov not in DEFAULT_MODELS:
+            log.warning("ignoring unknown LLM_FALLBACK_PROVIDER %r", fprov)
+        else:
+            pairs.append((fprov, fkey, os.environ.get("LLM_FALLBACK_MODEL", "").strip()
+                          or DEFAULT_MODELS[fprov], 0))
+    return pairs
 
 
 def _http() -> httpx.AsyncClient:
@@ -213,13 +225,15 @@ async def _call_llm(text: str, prov: str, key: str, model: str) -> str:
                                             {"role": "assistant", "content": "{"}]})
         r.raise_for_status()
         return "{" + "".join(b.get("text", "") for b in r.json()["content"])
-    if prov == "openai":
-        r = await c.post("https://api.openai.com/v1/chat/completions",
-                         headers={"Authorization": f"Bearer {key}"},
-                         json={"model": model, "temperature": 0,
-                               "response_format": {"type": "json_object"},
-                               "messages": [{"role": "system", "content": system},
-                                            {"role": "user", "content": user}]})
+    if prov in OPENAI_COMPAT:
+        body = {"model": model, "messages": [{"role": "system", "content": system},
+                                             {"role": "user", "content": user}]}
+        if prov == "meta":  # json_object undocumented (prompt + _parse handle JSON); Muse is tuned at default temperature
+            body["reasoning_effort"] = "minimal"  # "none" is a 400; keep latency low
+        else:
+            body.update(temperature=0, response_format={"type": "json_object"})
+        r = await c.post(f"{OPENAI_COMPAT[prov]}/chat/completions",
+                         headers={"Authorization": f"Bearer {key}"}, json=body)
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"]
     r = await c.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
@@ -244,7 +258,7 @@ async def compile_text(text: str, _deadline: float | None = None) -> dict:
     h = hashlib.sha256(text.encode("utf-8")).hexdigest()
     if h in _mem:
         return copy.deepcopy(_mem[h])
-    prov, pairs = _config()  # fail fast, before any network
+    pairs = _config()  # fail fast, before any network
     _system_prompt()
     deadline = _deadline if _deadline is not None else time.monotonic() + TOTAL_BUDGET_S
     last, fails, tried = "no attempt", {}, 0
@@ -253,12 +267,12 @@ async def compile_text(text: str, _deadline: float | None = None) -> dict:
         remaining = deadline - now
         if remaining < (MIN_RETRY_S if tried else 0.1):
             break
-        pair = next(((k, m, i) for k, m, i in pairs
+        pair = next(((pv, k, m, i) for pv, k, m, i in pairs
                      if _exhausted.get((k, m), 0) <= now and fails.get((k, m), 0) < 2), None)
         if pair is None:
             last = last if tried else "all (key, model) pairs exhausted"
             break
-        key, model, idx = pair
+        prov, key, model, idx = pair
         tried += 1
         t0 = time.monotonic()
         try:

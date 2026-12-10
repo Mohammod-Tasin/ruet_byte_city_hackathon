@@ -7,7 +7,9 @@ import pytest
 
 from app.compiler import CompileError, compile_ruleset, compile_text, validate_compiled
 
-needs_key = pytest.mark.skipif(not (os.environ.get("LLM_API_KEY") or os.environ.get("LLM_KEYS")), reason="LLM_API_KEY not set")
+needs_key = pytest.mark.skipif(
+    os.environ.get("RUN_LIVE_LLM") != "1" or not (os.environ.get("LLM_API_KEY") or os.environ.get("LLM_KEYS")),
+    reason="live LLM tests run only with RUN_LIVE_LLM=1 and a key")
 
 
 def L(fact, op, value=None):
@@ -229,3 +231,25 @@ def test_all_pairs_exhausted_raises_fast(monkeypatch, tmp_path):
     with pytest.raises(CompileError):
         asyncio.run(c.compile_text("text again"))
     assert calls == []
+
+
+def test_fallback_used_only_after_primary_exhausted(monkeypatch, tmp_path):
+    calls = []
+    c = _failover_env(monkeypatch, tmp_path, calls,
+                      bad={(k, m) for k in ("k1", "k2") for m in ("m1", "m2")})
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "meta")
+    monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
+    monkeypatch.setenv("LLM_FALLBACK_MODEL", "fm")
+    assert asyncio.run(c.compile_text("text"))["then"]["decision"] == "HOLD"
+    assert calls == [("k1", "m1"), ("k2", "m1"), ("k1", "m2"), ("k2", "m2"), ("fk", "fm")]
+    calls.clear()
+    asyncio.run(c.compile_text("text two"))
+    assert calls == [("fk", "fm")]
+
+
+def test_fallback_untouched_when_primary_works(monkeypatch, tmp_path):
+    calls = []
+    c = _failover_env(monkeypatch, tmp_path, calls, bad=set())
+    monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
+    asyncio.run(c.compile_text("text"))
+    assert calls == [("k1", "m1")]

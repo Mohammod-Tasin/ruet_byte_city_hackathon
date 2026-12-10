@@ -1,5 +1,7 @@
 # Task B — Facts & features (18 marks — the largest dimension)
 
+Status: done (`app/features.py` implemented).
+
 Files you own: `app/features.py`, `tests/test_features.py`. Branch: `b`.
 Read first: Rule Language §1.4 (box "missing facts"), §1.5, §1.6, §2 (the whole keyword table). AGENTS.md, PLAN.md.
 

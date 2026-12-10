@@ -1,5 +1,7 @@
 # Task C — Rule evaluator + bank mechanics
 
+Status: done (`app/rules.py`, `app/bank.py` implemented).
+
 Files you own: `app/rules.py`, `app/bank.py`, `tests/test_rules.py`, `tests/test_bank.py`. Branch: `c`.
 Read first: Rule Language §1.1–1.4; Problem §8 (all), §10 (all). AGENTS.md, PLAN.md, DECISIONS.md (1–3, 5–8).
 

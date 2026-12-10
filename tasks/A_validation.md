@@ -1,5 +1,7 @@
 # Task A — Request validation + Night 0 replay tester
 
+Status: done (`app/validate.py`, `tests/replay_night.py` implemented).
+
 Files you own: `app/validate.py`, `tests/replay_night.py`, `tests/test_validate.py`. Branch: `a`.
 Read first: problem §5.1, §7 (all), §8.4. Then AGENTS.md and PLAN.md.
 

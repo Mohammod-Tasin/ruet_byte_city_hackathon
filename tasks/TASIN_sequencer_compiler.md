@@ -1,5 +1,7 @@
 # Task Tasin — Sequencer + rule compiler
 
+Status: done (`app/sequencer.py`, `app/compiler.py` implemented).
+
 Files: `app/sequencer.py`, `app/compiler.py` (+ shared `main.py`, `models.py`, `session.py`).
 Read: Problem §5.1, §6, §8.4 (409/422 rows), RL §1 (all), §1.7, §1.8, §2.
 
@@ -35,5 +37,8 @@ Test with Night 0: waves `ooo` order [4, 3] → 4 must wait for 3, then both ans
   identically and instantly. temperature 0. Total time budget 6 s.
 - `id`, `priority`, `enabled` come from the JSON, never from the LLM. Sort by (priority, id).
 - API key from env (`.env` on the server, never in git).
+- Provider order: Gemini first, then Cerebras. Mistral and Meta are not default providers.
+- Deploy is manual: run `/opt/bytecity/deploy.sh` on the VPS.
 
-## Prompts (I'll send them from the chat — Part 1 first, Part 2 once the API key is decided)
+## Prompts
+Sent from the chat: Part 1 first, then Part 2.

@@ -329,8 +329,9 @@ async def compile_ruleset(ruleset: dict) -> CompiledRuleset:
             raise CompileError("rule needs id, integer priority, text")
         if r.get("enabled") is True:
             metas.append(r)
-    if metas:
-        _config()
+    _load_cache()
+    if any(hashlib.sha256(r["text"].encode("utf-8")).hexdigest() not in _mem for r in metas):
+        _config()  # fail fast, before any network; fully cached rulesets need no key
         _system_prompt()
     deadline = start + TOTAL_BUDGET_S
     try:

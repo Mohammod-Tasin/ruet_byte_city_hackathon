@@ -19,9 +19,9 @@ SEGMENTS = {"STUDENT", "SALARIED", "BUSINESS", "ELDERLY", "EXPAT_FAMILY", "GENER
 AGE_BANDS = {"18-25", "26-35", "36-45", "46-59", "60+"}
 
 # Problem Statement §7.2: timestamps are always YYYY-MM-DDTHH:MM:SS+06:00.
-_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+06:00$")
+_TS_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+06:00", re.ASCII)
 # Problem Statement §7.6: counterparty.first_seen is a YYYY-MM-DD date.
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
 
 class _Err(Exception):
@@ -86,7 +86,7 @@ def _req_enum(ev: dict, key: str, allowed: set) -> str:
 
 def _ts_ok(v) -> bool:
     """Exactly YYYY-MM-DDTHH:MM:SS+06:00 and a real date/time."""
-    if not _is_str(v) or not _TS_RE.match(v):
+    if not _is_str(v) or not _TS_RE.fullmatch(v):
         return False
     try:
         datetime.fromisoformat(v)
@@ -152,7 +152,9 @@ def _check_customer(ev: dict) -> None:
         raise _Err("INVALID_FIELD")
     _block_int(c, "account_age_days")
     _block_int(c, "last_active_days")
-    _block_int(c, "avg_monthly_out")  # can be 0
+    _block_int(c, "avg_monthly_out")  # can be 0, never negative (§7.5)
+    if c["avg_monthly_out"] < 0:
+        raise _Err("INVALID_FIELD")
     _block_str(c, "home_geo")
 
 
@@ -167,7 +169,7 @@ def _check_counterparty(ev: dict) -> None:
     fs = c["first_seen"]
     if fs is None:
         return
-    if not _is_str(fs) or not _DATE_RE.match(fs):
+    if not _is_str(fs) or not _DATE_RE.fullmatch(fs):
         raise _Err("INVALID_FIELD")
     try:
         datetime.strptime(fs, "%Y-%m-%d")
@@ -308,7 +310,7 @@ def validate(event: dict, sessions: dict) -> tuple[int, str] | None:
     try:
         _check_envelope(event)
 
-        # type: a string, but not one of the 16 event types.
+        # type: a string, but not one of the 15 event types (§7.3).
         typ = _present(event, "type")
         if not _is_str(typ):
             raise _Err("INVALID_FIELD")

@@ -742,3 +742,89 @@ def test_rejected_event_does_not_change_the_balance():
 
     assert asyncio.run(go()) == {"A-1": 100000}
 
+
+
+# ================================================================ audit additions (a-3)
+
+
+def _valid_events():
+    """One fully valid event per Problem Statement 7.3 type (15 types)."""
+    c, m = customer(), {"id": "M-1", "category": "GROCERY", "country": "BD"}
+    return {
+        "ANALYST_VERDICT": {"ref_seq": 2, "verdict": "FRAUD"},
+        "BENEFICIARY_ADD": {"customer": c, "beneficiary": {"account_id": "X-1", "bank": "B", "name": "N"}},
+        "BILL_PAY": {"customer": c, "account_id": "A-1", "amount": 5, "biller_category": "ELECTRICITY"},
+        "CARD_TXN": {"customer": c, "account_id": "A-1", "amount": 5, "card_id": "K-1",
+                     "merchant": m, "entry_mode": "POS"},
+        "DEVICE_CHANGE": {"customer": c, "old_device_id": "D-1", "new_device_id": "D-2"},
+        "LOGIN": {"customer": c, "device_id": "D-1", "geo": "Dhaka", "success": True},
+        "MFS_CASHOUT": {"customer": c, "account_id": "A-1", "amount": 5, "agent_id": "AG-1", "geo": "Dhaka"},
+        "PASSWORD_RESET": {"customer": c, "device_id": "D-1", "method": "SMS_OTP"},
+        "REMITTANCE_IN": {"customer": c, "account_id": "A-1", "amount": 5, "source_country": "SA"},
+        "RULES_UPDATE": {"rules": {"version": "R-2", "default": {"decision": "APPROVE", "reason": "NONE"},
+                                   "rules": []}},
+        "SALARY_CREDIT": {"customer": c, "account_id": "A-1", "amount": 5, "source": "ACME"},
+        "SESSION_END": {},
+        "SESSION_START": {"config": session().config},
+        "SIM_SWAP": {"customer": c},
+        "TRANSFER": {"customer": c, "account_id": "A-1", "amount": 5, "rail": "NPSB", "device_id": "D-1",
+                     "geo": "Dhaka", "counterparty": counterparty()},
+    }
+
+
+def test_exactly_15_types_in_problem_7_3():
+    assert len(_valid_events()) == 15 == len(V.EVENT_TYPES)
+
+
+@pytest.mark.parametrize("typ", sorted(_valid_events()))
+def test_each_type_valid_and_each_required_field_missing_or_null(typ):
+    body = _valid_events()[typ]
+    base = envelope(type=typ, **body)
+    assert check(base) is None
+    for f in body:
+        for bad in ("absent", "null"):
+            ev = dict(base)
+            if bad == "absent":
+                del ev[f]
+            else:
+                ev[f] = None
+            assert check(ev) == (400, "MISSING_FIELD"), (typ, f, bad)
+
+
+def test_negative_avg_monthly_out_is_invalid():
+    ev = transfer()
+    ev["customer"]["avg_monthly_out"] = -1
+    assert check(ev) == (400, "INVALID_FIELD")
+
+
+def test_zero_avg_monthly_out_is_ok():
+    ev = transfer()
+    ev["customer"]["avg_monthly_out"] = 0
+    assert check(ev) is None
+
+
+@pytest.mark.parametrize("bad", ["2026-12-10T22:40:00+06:00\n", "٢026-12-10T22:40:00+06:00"])
+def test_timestamp_newline_or_unicode_digit_invalid(bad):
+    assert check(transfer(ts=bad)) == (400, "INVALID_FIELD")
+
+
+def test_first_seen_trailing_newline_invalid():
+    assert check(transfer(counterparty=counterparty(first_seen="2026-12-01\n"))) == (400, "INVALID_FIELD")
+
+
+def test_validate_never_raises_on_junk():
+    junk = [None, 0, -1, 10**400, 1.5, True, "", "\ud800", "é" * 5, [], {}, [None],
+            {"a": {}}, float("nan")]
+    import random
+    rnd = random.Random(7)
+    for typ, body in _valid_events().items():
+        base = envelope(type=typ, **body)
+        for _ in range(300):
+            ev = {k: (rnd.choice(junk) if rnd.random() < .25 else v) for k, v in base.items()}
+            if isinstance(ev.get("customer"), dict):
+                ev["customer"] = {k: (rnd.choice(junk) if rnd.random() < .25 else v)
+                                  for k, v in ev["customer"].items()}
+            err = V.validate(ev, sessions(session()))
+            assert err is None or (err[0] == 400 and isinstance(err[1], str))
+    for s in (None, 1, "x", []):
+        assert V.validate(s, {}) == (400, "MALFORMED_JSON")

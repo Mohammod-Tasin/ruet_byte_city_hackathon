@@ -23,14 +23,21 @@ def stubs(monkeypatch):
     SESSIONS.clear(); sequencer._RT.clear()
 
 
+TS = "2026-12-10T22:30:00+06:00"
+CUST = {"id": "C-1", "segment": "GENERAL", "age_band": "26-35", "account_age_days": 100,
+        "last_active_days": 1, "avg_monthly_out": 0, "home_geo": "Dhaka"}
+
+
 def start(sid="S", gap=1500):
-    return {"session_id": sid, "seq": 1, "type": "SESSION_START", "ts": "t", "received_at": "r0",
-            "config": {"gap_timeout_ms": gap, "accounts": [{"account_id": "A-1", "customer_id": "C-1", "balance": 10}],
+    return {"session_id": sid, "seq": 1, "type": "SESSION_START", "ts": TS, "received_at": TS,
+            "config": {"night_start": TS, "night_end": "2026-12-11T04:00:00+06:00",
+                       "hold_capacity_per_hour": 5, "gap_timeout_ms": gap, "accounts": [{"account_id": "A-1", "customer_id": "C-1", "balance": 10}],
                        "rules": {"version": "R-1", "default": {"decision": "APPROVE", "reason": "NONE"}, "rules": []}}}
 
 
 def ev(seq, sid="S", **kw):
-    return {"session_id": sid, "seq": seq, "type": "LOGIN", "ts": "t", "received_at": "r", **kw}
+    return {"session_id": sid, "seq": seq, "type": "LOGIN", "ts": TS, "received_at": TS,
+            "customer": CUST, "device_id": "D-1", "geo": "Dhaka", "success": True, **kw}
 
 
 def run(coro):
@@ -81,11 +88,11 @@ def test_duplicates_identical_response(stubs):
         await sequencer.submit(start())
         first = asyncio.create_task(sequencer.submit(ev(3)))
         await asyncio.sleep(0.02)
-        dup_before = asyncio.create_task(sequencer.submit({**ev(3), "received_at": "other"}))
+        dup_before = asyncio.create_task(sequencer.submit({**ev(3), "received_at": "2026-12-10T22:31:00+06:00"}))
         await asyncio.sleep(0.02)
         await sequencer.submit(ev(2))
         r1, rd = await first, await dup_before
-        dup_after = await sequencer.submit({**ev(3), "received_at": "later"})
+        dup_after = await sequencer.submit({**ev(3), "received_at": "2026-12-10T22:32:00+06:00"})
         return r1, rd, dup_after
     r1, rd, da = run(go())
     assert r1 == rd == da

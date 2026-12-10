@@ -190,6 +190,8 @@ def _failover_env(monkeypatch, tmp_path, calls, bad):
     monkeypatch.setenv("LLM_PROVIDER", "gemini")
     monkeypatch.setenv("LLM_KEYS", "k1,k2")
     monkeypatch.setenv("LLM_MODELS", "m1,m2")
+    for v in ("LLM_FALLBACK_PROVIDER", "LLM_FALLBACK_KEY", "LLM_FALLBACK_MODEL"):
+        monkeypatch.delenv(v, raising=False)  # .env may define a fallback pair
     monkeypatch.setenv("COMPILE_CACHE_PATH", str(tmp_path / "c.json"))
     monkeypatch.setattr(compiler, "_mem", {})
     monkeypatch.setattr(compiler, "_cache_loaded", False)

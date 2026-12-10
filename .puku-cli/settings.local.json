@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(python -m pytest -q)",
+      "Bash(python -m pytest tests/test_validate.py -q)",
+      "Bash(python tests/replay_night.py night_6_gap_stale.json)",
+      "Bash(curl:*)",
+      "Bash(python:*)",
+      "Bash(mkdir -p \"C:/Users/DELL/AppData/Local/Temp/puku/C--Hakathon-ruet-byte-city-hackathon/2f28f556-04a6-4ffa-b5cb-a3ed93277dc1/scratchpad\")",
+      "Bash(cp tests/replay_night.py \"C:/Users/DELL/AppData/Local/Temp/puku/C--Hakathon-ruet-byte-city-hackathon/2f28f556-04a6-4ffa-b5cb-a3ed93277dc1/scratchpad/replay_night_mine.py\")",
+      "Bash(echo \"EXIT=$PIPESTATUS[0]\")",
+      "Bash(cp /tmp/seq_orig.py app/sequencer.py)",
+      "Bash(PYTHONIOENCODING=utf-8 python -c \":*)",
+      "Bash(for f:*)",
+      "Bash(do echo:*)",
+      "Bash(wc -l \"$f\")",
+      "Bash(done)",
+      "Bash(python -c \":*)",
+      "Bash(env)",
+      "Bash(echo \"SESSION_START: wait_for\\(compile_ruleset, 6.5\\) -> max 6.5s\")",
+      "Bash(echo \"RULES_UPDATE: wait_for\\(compile_ruleset, 6.5\\) -> max 6.5s\")",
+      "Bash(echo \"MONEY_OUT with pending: resolve_pending\\(budget=3.0\\) + bank.process -> max 3.0s\")",
+      "Bash(echo \"=> Each individual request is bounded by 6.5s < 8s. The 9.5s figure is TWO different requests.\")",
+      "Bash(echo \"exit=$?\")",
+      "Bash(ls LICENSE* COPYING*)",
+      "Bash(grep -E \"^\\(MISSING_FIELD|INVALID_FIELD|UNKNOWN_TYPE|UNKNOWN_SESSION|UNKNOWN_ACCOUNT|MALFORMED_JSON|PAYLOAD_MISMATCH|STALE_SEQ|COMPILATION_FAILED\\)$\")",
+      "Bash(ls tests/oracle/*.md)",
+      "Bash(bash -n /tmp/readme_curl.sh)"
+    ]
+  }
+}

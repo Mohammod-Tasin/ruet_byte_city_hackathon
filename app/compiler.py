@@ -157,6 +157,7 @@ def _save_cache():
 # ---------------------------------------------------------------- LLM call
 
 _client = None
+_client_loop = None
 _prompt = None
 
 
@@ -181,9 +182,10 @@ def _config():
 
 
 def _http() -> httpx.AsyncClient:
-    global _client
-    if _client is None:
-        _client = httpx.AsyncClient(timeout=ATTEMPT_TIMEOUT_S)
+    global _client, _client_loop
+    loop = asyncio.get_running_loop()
+    if _client is None or _client_loop is not loop:  # a client is bound to its event loop
+        _client, _client_loop = httpx.AsyncClient(timeout=ATTEMPT_TIMEOUT_S), loop
     return _client
 
 
@@ -216,7 +218,8 @@ async def _call_llm(text: str) -> str:
                      json={"systemInstruction": {"parts": [{"text": system}]},
                            "contents": [{"role": "user", "parts": [{"text": user}]}],
                            "generationConfig": {"temperature": 0,
-                                                "responseMimeType": "application/json"}})
+                                                "responseMimeType": "application/json",
+                                                "thinkingConfig": {"thinkingBudget": 0}}})
     r.raise_for_status()
     return "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
 

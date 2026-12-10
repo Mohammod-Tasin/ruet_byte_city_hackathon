@@ -1,3 +1,4 @@
+import json
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -906,3 +907,243 @@ class TestAll49FeaturesSystematic:
             assert res_out is MISSING
         else:
             assert res_out == empty_val
+
+
+# ==============================================================================
+# 4. Feature-specific semantics & tricky edge cases
+# ==============================================================================
+
+
+class TestFeatureEdgeCases:
+    def test_distinct_counts_values_of_different_json_types_separately(self):
+        # True (bool), 1 (int), "1" (str), False (bool), 0 (int) must all be distinct!
+        history = [
+            make_event("MFS_CASHOUT", ts=ts_ago(10), account_id="A-1", agent_id=1),
+            make_event("MFS_CASHOUT", ts=ts_ago(9), account_id="A-1", agent_id=True),
+            make_event("MFS_CASHOUT", ts=ts_ago(8), account_id="A-1", agent_id="1"),
+            make_event("MFS_CASHOUT", ts=ts_ago(7), account_id="A-1", agent_id=0),
+            make_event("MFS_CASHOUT", ts=ts_ago(6), account_id="A-1", agent_id=False),
+            make_event("MFS_CASHOUT", ts=ts_ago(5), account_id="A-1", agent_id="1"),  # duplicate str "1"
+            make_event("MFS_CASHOUT", ts=ts_ago(4), account_id="A-1", agent_id=1),    # duplicate int 1
+        ]
+        s = make_session(history=history)
+        cur = make_event("TRANSFER", account_id="A-1")  # TRANSFER does not qualify as MFS_CASHOUT
+        assert get_fact("f.agents_90m", cur, s) == 5
+
+        # Key comparison must also be type-strict: account_id=True must not match account_id=1
+        s_mixed_key = make_session(history=[
+            make_event("BILL_PAY", ts=ts_ago(5), account_id=True),
+            make_event("BILL_PAY", ts=ts_ago(4), account_id="1"),
+        ])
+        assert get_fact("f.bills_20m", make_event("BILL_PAY", account_id=1), s_mixed_key) == 0
+
+    def test_cust_amt_60m_skips_logins_without_amount_and_other_money_out(self):
+        history = [
+            make_event("TRANSFER", ts=ts_ago(50), customer_id="C-1", amount=3000),
+            make_event("LOGIN", ts=ts_ago(40), customer_id="C-1", success=True),  # no amount -> skipped
+            make_event("TRANSFER", ts=ts_ago(30), customer_id="C-1", amount=4500),
+            make_event("MFS_CASHOUT", ts=ts_ago(20), customer_id="C-1", amount=9999),  # wrong type
+            make_event("CARD_TXN", ts=ts_ago(10), customer_id="C-1", amount=8888),     # wrong type
+        ]
+        s = make_session(history=history)
+        assert get_fact("f.cust_amt_60m", make_event("TRANSFER", customer_id="C-1", amount=50_000), s) == 7500
+
+    def test_dev_big_60m_threshold_and_types(self):
+        history = [
+            make_event("TRANSFER", ts=ts_ago(30), device_id="D-1", amount=9999),   # < 10000 -> no
+            make_event("TRANSFER", ts=ts_ago(25), device_id="D-1", amount=10000),  # == 10000 -> yes
+            make_event("MFS_CASHOUT", ts=ts_ago(20), amount=15000, extra={"device_id": "D-1"}),  # yes
+            make_event("MFS_CASHOUT", ts=ts_ago(15), amount=20000),  # no device_id -> no
+            make_event("CARD_TXN", ts=ts_ago(10), amount=50000, extra={"device_id": "D-1"}),  # wrong type
+        ]
+        s = make_session(history=history)
+        assert get_fact("f.dev_big_60m", make_event("TRANSFER", device_id="D-1", amount=50000), s) == 2
+
+    def test_small_card_10m_threshold_and_bool_guard(self):
+        history = [
+            make_event("CARD_TXN", ts=ts_ago(9), card_id="K-1", amount=1),
+            make_event("CARD_TXN", ts=ts_ago(8), card_id="K-1", amount=100),   # == 100 -> yes
+            make_event("CARD_TXN", ts=ts_ago(7), card_id="K-1", amount=101),   # > 100 -> no
+            make_event("CARD_TXN", ts=ts_ago(6), card_id="K-1", amount=True),  # bool -> no!
+        ]
+        s = make_session(history=history)
+        assert get_fact("f.small_card_10m", make_event("CARD_TXN", card_id="K-1", amount=10), s) == 2
+
+    def test_out_new_sum_90m_filters_first_seen_null_or_missing_only(self):
+        tr_missing_fs = make_event("TRANSFER", ts=ts_ago(40), account_id="A-1", amount=1200)
+        del tr_missing_fs["counterparty"]["first_seen"]
+        history = [
+            make_event("TRANSFER", ts=ts_ago(80), account_id="A-1", amount=2000, first_seen=None),
+            tr_missing_fs,
+            make_event("TRANSFER", ts=ts_ago(30), account_id="A-1", amount=9000, first_seen="2026-05-01"),
+            make_event("MFS_CASHOUT", ts=ts_ago(20), account_id="A-1", amount=5000),
+        ]
+        s = make_session(history=history)
+        assert get_fact("f.out_new_sum_90m", make_event("TRANSFER", account_id="A-1", amount=4000, first_seen=None), s) == 3200
+
+    def test_last_memo_and_last_out_memo_when_latest_lacks_memo(self):
+        # Earlier transfer had a memo, but LATEST transfer has memo=None -> MUST be MISSING!
+        history = [
+            make_event("TRANSFER", ts=ts_ago(30), account_id="A-1", memo="old-transfer-memo"),
+            make_event("TRANSFER", ts=ts_ago(10), account_id="A-1", memo=None),
+            make_event("MFS_CASHOUT", ts=ts_ago(5), account_id="A-1", memo="latest-cash-memo"),
+        ]
+        s = make_session(history=history)
+        cur = make_event("TRANSFER", account_id="A-1", memo="current")
+        # Latest TRANSFER (10m ago) had memo=None -> f.last_memo is MISSING
+        assert get_fact("f.last_memo", cur, s) is MISSING
+        # Latest TRANSFER|MFS_CASHOUT (5m ago) had memo="latest-cash-memo"
+        assert get_fact("f.last_out_memo", cur, s) == "latest-cash-memo"
+
+        # Empty string "" memo on latest event IS present
+        s_empty_str = make_session(history=[
+            make_event("TRANSFER", ts=ts_ago(5), account_id="A-1", memo=""),
+        ])
+        assert get_fact("f.last_memo", cur, s_empty_str) == ""
+
+    def test_last_reset_method_and_new_device_when_latest_lacks_field(self):
+        rst_no_method = make_event("PASSWORD_RESET", ts=ts_ago(2), customer_id="C-1", method=None)
+        dc_no_dev = make_event("DEVICE_CHANGE", ts=ts_ago(2), customer_id="C-1", new_device_id=None)
+        s = make_session(history=[
+            make_event("PASSWORD_RESET", ts=ts_ago(20), customer_id="C-1", method="SMS_OTP"),
+            rst_no_method,
+            make_event("DEVICE_CHANGE", ts=ts_ago(20), customer_id="C-1", new_device_id="D-OLD"),
+            dc_no_dev,
+        ])
+        cur = make_event("TRANSFER", customer_id="C-1")
+        assert get_fact("f.last_reset_method", cur, s) is MISSING
+        assert get_fact("f.new_device", cur, s) is MISSING
+
+    def test_mins_since_flooring_and_login_success_strict_booleans(self):
+        history = [
+            make_event("LOGIN", ts=ts_ago(10, 59), customer_id="C-1", success=False),
+            make_event("LOGIN", ts=ts_ago(5, 1), customer_id="C-1", success=True),
+            # Non-boolean 0 / 1 must NOT count as False / True
+            make_event("LOGIN", ts=ts_ago(1, 0), customer_id="C-1", success=0),
+            make_event("LOGIN", ts=ts_ago(0, 30), customer_id="C-1", success=1),
+            # Exact sub-minute SIM swap (59 seconds ago -> 0 minutes)
+            make_event("SIM_SWAP", ts=ts_ago(0, 59), customer_id="C-1"),
+            # Money-in must NOT count for f.mins_since_out
+            make_event("CARD_TXN", ts=ts_ago(12, 40), account_id="A-1"),
+            make_event("SALARY_CREDIT", ts=ts_ago(2, 0), account_id="A-1"),
+            make_event("REMITTANCE_IN", ts=ts_ago(1, 0), account_id="A-1"),
+        ]
+        s = make_session(history=history)
+        cur = make_event("TRANSFER", customer_id="C-1", account_id="A-1")
+        assert get_fact("f.mins_since_fail", cur, s) == 10
+        assert get_fact("f.mins_since_login", cur, s) == 5
+        assert get_fact("f.mins_since_sim_swap", cur, s) == 0
+        assert get_fact("f.mins_since_out", cur, s) == 12
+
+
+# ==============================================================================
+# 5. Night 0 reference scenario (docs/Night_Watch_Night_0.json) & suite fixtures
+# ==============================================================================
+
+
+def test_night_0_seq_6_exact_facts():
+    night0_path = ROOT / "docs" / "Night_Watch_Night_0.json"
+    data = json.loads(night0_path.read_text(encoding="utf-8"))
+
+    by_seq = {d["event"]["seq"]: d for d in data["deliveries"]}
+    start_cfg = by_seq[1]["event"]["config"]
+    session = Session(
+        session_id="S-014",
+        config=start_cfg,
+        balances={a["account_id"]: a["balance"] for a in start_cfg["accounts"]},
+        history=[by_seq[i]["event"] for i in range(1, 6)],  # seq 1..5 in strict seq order
+    )
+
+    ev6 = by_seq[6]["event"]
+    expected_facts = by_seq[6]["body"]["facts"]
+
+    for fact_name, expected_val in expected_facts.items():
+        actual = get_fact(fact_name, ev6, session)
+        assert actual == expected_val
+        assert type(actual) is type(expected_val)
+
+    # Also verify all other built-in facts on Night 0 seq 6
+    assert get_fact("account.balance", ev6, session) == 80_000
+    assert get_fact("txn.hour", ev6, session) == 23
+    assert get_fact("txn.geo_is_home", ev6, session) is False  # Dhaka != Rajshahi
+    assert get_fact("txn.amount_pct_of_monthly_avg", ev6, session) == 50  # 15000 * 100 // 30000
+    assert get_fact("counterparty.first_seen_days", ev6, session) is MISSING
+    assert get_fact("counterparty.confirmed_fraud", ev6, session) is False
+    assert get_fact("counterparty.mins_since_beneficiary_add", ev6, session) is MISSING
+
+
+def test_all_night_fixtures_expected_facts():
+    fixture_paths = [ROOT / "docs" / "Night_Watch_Night_0.json"]
+    nights_dir = ROOT / "tests" / "nights"
+    if nights_dir.is_dir():
+        fixture_paths.extend(sorted(nights_dir.glob("night_*.json")))
+
+    checked = 0
+    for path in fixture_paths:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        by_sid: dict[str, dict[int, tuple[dict, dict, int]]] = {}
+        for delivery in data["deliveries"]:
+            if delivery["status"] in (200, 422):
+                ev = delivery["event"]
+                by_sid.setdefault(ev["session_id"], {}).setdefault(
+                    ev["seq"], (ev, delivery["body"], delivery["status"])
+                )
+        for sid, seq_map in by_sid.items():
+            s: Session | None = None
+            for seq in sorted(seq_map):
+                ev, body, status = seq_map[seq]
+                ev_type = ev["type"]
+                if ev_type == "SESSION_START":
+                    cfg = ev.get("config") or {}
+                    s = Session(
+                        sid,
+                        cfg,
+                        balances={a["account_id"]: a["balance"] for a in cfg.get("accounts", [])},
+                    )
+                elif s is not None:
+                    if isinstance(body, dict) and "facts" in body:
+                        for fk, fv in body["facts"].items():
+                            got = get_fact(fk, ev, s)
+                            got_json = None if got is MISSING else got
+                            assert got_json == fv and type(got_json) is type(fv), (
+                                f"{path.name} sid={sid} seq={seq} {fk}: {got_json!r} != {fv!r}"
+                            )
+                            checked += 1
+                    if status == 200 and ev_type in ("SALARY_CREDIT", "REMITTANCE_IN"):
+                        s.balances[ev["account_id"]] += ev["amount"]
+                    elif status == 200 and ev_type in MONEY_OUT:
+                        dec = body.get("decision")
+                        if dec == "APPROVE":
+                            s.balances[ev["account_id"]] -= ev["amount"]
+                            if ev_type == "TRANSFER" and ev.get("rail") == "INTERNAL":
+                                s.balances[ev["counterparty"]["account_id"]] += ev["amount"]
+                        elif dec == "HOLD":
+                            s.balances[ev["account_id"]] -= ev["amount"]
+                            to_acc = (
+                                ev["counterparty"]["account_id"]
+                                if (ev_type == "TRANSFER" and ev.get("rail") == "INTERNAL")
+                                else None
+                            )
+                            s.holds[seq] = {
+                                "account_id": ev["account_id"],
+                                "amount": ev["amount"],
+                                "to_account": to_acc,
+                                "open": True,
+                            }
+                    elif status == 200 and ev_type == "ANALYST_VERDICT":
+                        ref = ev["ref_seq"]
+                        verdict = ev["verdict"]
+                        hold = s.holds.get(ref)
+                        if hold and hold["open"]:
+                            if verdict == "FRAUD":
+                                s.balances[hold["account_id"]] += hold["amount"]
+                            elif verdict == "LEGIT" and hold["to_account"]:
+                                s.balances[hold["to_account"]] += hold["amount"]
+                            hold["open"] = False
+                        if verdict == "FRAUD":
+                            for prev in s.history:
+                                if prev.get("seq") == ref and prev.get("type") == "TRANSFER":
+                                    s.confirmed_fraud.add(prev["counterparty"]["account_id"])
+                if s is not None:
+                    s.history.append(ev)
+    assert checked >= 4

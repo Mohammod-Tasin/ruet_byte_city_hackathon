@@ -1,0 +1,693 @@
+{
+ "night": "V-03",
+ "title": "Analyst verdicts",
+ "mechanic": "ANALYST_VERDICT: FRAUD releases / LEGIT captures an open HOLD (INTERNAL credit only on LEGIT); verdicts on non-holds, closed holds, unknown refs are no-ops; FRAUD on any TRANSFER marks the payee counterparty.confirmed_fraud",
+ "path": "main",
+ "waves": [
+  {
+   "kind": "seq"
+  }
+ ],
+ "format_notes": "deliveries in seq order, all sent in order with wave 'seq', status 200. 'note' explains each expected body. facts hold only what enabled rules read (counterparty.confirmed_fraud, counterparty.first_seen_days); event.* facts never echoed. first_seen_days = Dhaka calendar days between first_seen date and the event ts date (2026-12-10).",
+ "rules_used": [
+  "01_not_over_group",
+  "12_confirmed_fraud"
+ ],
+ "open_questions": [
+  "Compiled cache for 12_confirmed_fraud has stop=false although the text says 'don't check any further rules' (stop should be true). Rule 12 has the later priority so the expected output is the same either way.",
+  "Whether counterparty.confirmed_fraud is false (vs null) for an unflagged payee: assumed false for transfers."
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-301",
+       "customer_id": "C-301",
+       "balance": 200000
+      },
+      {
+       "account_id": "A-302",
+       "customer_id": "C-302",
+       "balance": 10000
+      },
+      {
+       "account_id": "A-303",
+       "customer_id": "C-303",
+       "balance": 20000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-MULE-HOLD",
+        "priority": 10,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       },
+       {
+        "id": "R-CONF-FRAUD",
+        "priority": 20,
+        "enabled": true,
+        "text": "Decline it as mule activity and freeze the account, and don't check any further rules, if both the payee has been confirmed by the analysts as a fraudster equals true and the customer first paid this payee 3 days ago or less."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Start. Rule 01 (prio 10) holds any transfer unless amount<5000 AND rail NPSB; rule 12 (prio 20) declines+freezes when payee confirmed_fraud and first_seen_days<=3. 12 is deliberately after 01 so both are always evaluated whatever its stop flag."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:02+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-301",
+    "rail": "INTERNAL",
+    "device_id": "D-301",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-302",
+     "bank": "Byte City Bank",
+     "name": "Payee A-302",
+     "first_seen": "2026-11-20"
+    },
+    "amount": 30000
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE-HOLD"
+    ],
+    "actions": [],
+    "balance_after": 170000,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "counterparty.first_seen_days": 20
+    },
+    "explanation": "HOLD by R-MULE-HOLD (MULE_ACTIVITY)."
+   },
+   "note": "01: rail INTERNAL != NPSB so inner all false, not -> true -> HOLD. 12: confirmed_fraud false. balance 200000-30000 reserved=170000. first_seen 2026-11-20 -> 20 calendar days before 2026-12-10. Receiver A-302 NOT credited yet. Capacity 22h: 1/5."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 3,
+    "received_at": "2026-12-10T22:45:02+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-301",
+    "rail": "INTERNAL",
+    "device_id": "D-301",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-303",
+     "bank": "Byte City Bank",
+     "name": "Payee A-303",
+     "first_seen": "2026-12-08"
+    },
+    "amount": 8000
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE-HOLD"
+    ],
+    "actions": [],
+    "balance_after": 162000,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "counterparty.first_seen_days": 2
+    },
+    "explanation": "HOLD by R-MULE-HOLD (MULE_ACTIVITY)."
+   },
+   "note": "01 matches (INTERNAL, 8000). 12: not yet confirmed -> no. balance 170000-8000=162000. first_seen_days = 2. Capacity 22h: 2/5."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 4,
+    "received_at": "2026-12-10T22:50:02+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 2,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Open hold seq2 + LEGIT: captured (A-301 stays debited at 162000) and, being INTERNAL, receiver A-302 credited 30000 -> 40000. Plain ACK."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 5,
+    "received_at": "2026-12-10T22:52:02+06:00",
+    "ts": "2026-12-10T22:52:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 3,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Open hold seq3 + FRAUD: 8000 released, A-301 back to 170000; INTERNAL receiver A-303 gets NO credit (stays 20000). Payee A-303 becomes confirmed_fraud."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 6,
+    "received_at": "2026-12-10T22:54:02+06:00",
+    "ts": "2026-12-10T22:54:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 2,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Hold seq2 already captured/closed: no effect, A-302 NOT credited a second time (still 40000). ACK."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 7,
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 3,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Hold seq3 already released/closed: no capture, no credit to A-303. ACK."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 8,
+    "received_at": "2026-12-10T23:00:02+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "avg_monthly_out": 80000,
+     "home_geo": "Dhaka",
+     "account_age_days": 1500,
+     "last_active_days": 0
+    },
+    "account_id": "A-302",
+    "rail": "NPSB",
+    "device_id": "D-302",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-701",
+     "bank": "Eastern Bank",
+     "name": "Payee X-701",
+     "first_seen": null
+    },
+    "amount": 3000
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 37000,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "counterparty.first_seen_days": null
+    },
+    "explanation": "No rule matched; default APPROVE."
+   },
+   "note": "3000<5000 and NPSB -> inner all true -> not false -> 01 no. 12: confirmed false. Default APPROVE/NONE. balance_after 40000-3000=37000 proves the LEGIT credit of 30000 happened exactly once (10000+30000-3000). first_seen null -> first_seen_days null."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 9,
+    "received_at": "2026-12-10T23:05:02+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-303",
+     "segment": "GENERAL",
+     "age_band": "26-35",
+     "avg_monthly_out": 20000,
+     "home_geo": "Sylhet",
+     "account_age_days": 700,
+     "last_active_days": 2
+    },
+    "account_id": "A-303",
+    "rail": "NPSB",
+    "device_id": "D-303",
+    "geo": "Sylhet",
+    "counterparty": {
+     "account_id": "X-702",
+     "bank": "Eastern Bank",
+     "name": "Payee X-702",
+     "first_seen": null
+    },
+    "amount": 4000
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 16000,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "counterparty.first_seen_days": null
+    },
+    "explanation": "No rule matched; default APPROVE."
+   },
+   "note": "4000<5000 NPSB -> 01 no; 12 no (X-702 not flagged). balance_after 20000-4000=16000 proves the FRAUD-released hold never credited A-303 (would be 24000 if wrongly credited 8000). first_seen_days null."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 10,
+    "received_at": "2026-12-10T23:10:02+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-301",
+    "rail": "NPSB",
+    "device_id": "D-301",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-777",
+     "bank": "Eastern Bank",
+     "name": "Payee X-777",
+     "first_seen": "2026-12-08"
+    },
+    "amount": 4000
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 166000,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "counterparty.first_seen_days": 2
+    },
+    "explanation": "No rule matched; default APPROVE."
+   },
+   "note": "4000 NPSB -> 01 no; X-777 not yet flagged -> 12 no. APPROVE debits: 170000-4000=166000. first_seen_days=2."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 11,
+    "received_at": "2026-12-10T23:15:02+06:00",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 10,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "seq10 was APPROVE not HOLD: no money effect. ACK; balance stays 166000."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 12,
+    "received_at": "2026-12-10T23:16:02+06:00",
+    "ts": "2026-12-10T23:16:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 99,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Unknown ref_seq 99: no effect and no payee marked. ACK."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 13,
+    "received_at": "2026-12-10T23:20:02+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 10,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "FRAUD on an earlier TRANSFER that was APPROVED: no money effect (4000 not returned), but payee X-777 is now confirmed_fraud for every customer. ACK."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 14,
+    "received_at": "2026-12-10T23:25:02+06:00",
+    "ts": "2026-12-10T23:25:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "avg_monthly_out": 80000,
+     "home_geo": "Dhaka",
+     "account_age_days": 1500,
+     "last_active_days": 0
+    },
+    "account_id": "A-302",
+    "rail": "NPSB",
+    "device_id": "D-302",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-777",
+     "bank": "Eastern Bank",
+     "name": "Payee X-777",
+     "first_seen": "2026-12-08"
+    },
+    "amount": 3000
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-CONF-FRAUD"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-302"
+     }
+    ],
+    "balance_after": 37000,
+    "facts": {
+     "counterparty.confirmed_fraud": true,
+     "counterparty.first_seen_days": 2
+    },
+    "explanation": "DECLINE by R-CONF-FRAUD (MULE_ACTIVITY), account frozen."
+   },
+   "note": "Different customer, same payee X-777 -> confirmed_fraud true. 01 no (3000 NPSB). 12: confirmed true and first_seen_days 2<=3 -> DECLINE, freeze true -> FREEZE A-302. balance unchanged 37000."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 15,
+    "received_at": "2026-12-10T23:30:02+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-301",
+    "rail": "NPSB",
+    "device_id": "D-301",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-888",
+     "bank": "Eastern Bank",
+     "name": "Payee X-888",
+     "first_seen": "2026-12-09"
+    },
+    "amount": 4500
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 161500,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "counterparty.first_seen_days": 1
+    },
+    "explanation": "No rule matched; default APPROVE."
+   },
+   "note": "Different payee X-888 -> confirmed_fraud false (only X-777 and A-303 flagged). 4500<5000 NPSB -> 01 no. APPROVE: 166000-4500=161500. first_seen_days=1."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 16,
+    "received_at": "2026-12-10T23:35:02+06:00",
+    "ts": "2026-12-10T23:35:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-301",
+    "rail": "INTERNAL",
+    "device_id": "D-301",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-303",
+     "bank": "Byte City Bank",
+     "name": "Payee A-303",
+     "first_seen": "2026-12-09"
+    },
+    "amount": 6000
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE-HOLD",
+     "R-CONF-FRAUD"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-301"
+     }
+    ],
+    "balance_after": 161500,
+    "facts": {
+     "counterparty.confirmed_fraud": true,
+     "counterparty.first_seen_days": 1
+    },
+    "explanation": "DECLINE (most severe) by R-MULE-HOLD and R-CONF-FRAUD; account frozen."
+   },
+   "note": "Payee A-303 confirmed via FRAUD verdict on seq3 (hold already released, still marks payee). 01 matches (INTERNAL) -> HOLD; 12 matches (true, days 1<=3) -> DECLINE with freeze. DECLINE>HOLD (DECISIONS #1). matched in priority order [01,12]; reasons MULE_ACTIVITY twice deduped (#2). FREEZE (#3). No hold reserved, no capacity used, no credit to A-303. balance 161500."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 17,
+    "received_at": "2026-12-10T23:40:02+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-301",
+    "rail": "NPSB",
+    "device_id": "D-301",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-889",
+     "bank": "Eastern Bank",
+     "name": "Payee X-889",
+     "first_seen": null
+    },
+    "amount": 2000
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 161500,
+    "facts": {},
+    "explanation": "A-301 was frozen at seq16."
+   },
+   "note": "Step 2: A-301 frozen -> DECLINE ACCOUNT_FROZEN, no rules, balance unchanged (DECISIONS #6)."
+  },
+  {
+   "event": {
+    "session_id": "S-301",
+    "seq": 18,
+    "received_at": "2026-12-10T23:50:02+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "End."
+  }
+ ]
+}

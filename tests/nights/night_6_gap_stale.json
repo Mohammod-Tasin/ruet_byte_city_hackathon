@@ -1,0 +1,541 @@
+{
+ "night": "G-06",
+ "title": "Gap timeout and stale late copies",
+ "mechanic": "gap_timeout_ms 1500: seq 4 and seq 9 never arrive in time; later events are processed after the gap; late copies get 409 STALE_SEQ and have no effect",
+ "path": "main",
+ "format_notes": "deliveries are listed in seq order. waves gives the SEND order. wave 'seq' = normal in-order send. wave 'gap' = sent when its predecessor seq is missing: {'kind':'gap','lost':K,'order':[...]} means send the listed events (in that order, back to back) without seq K, then wait gap_timeout_ms (1500) for the slot to be given up; responses to these events arrive only after the gap and are processed in seq order. wave 'late' = the late copy of a lost seq, sent after the listed send_after_ms (ms since the previous send; >= 1500 gap + 4000 s margin) and must answer 409 STALE_SEQ. Send order: 1,2,3,5,6,(late 4),7,8,10,11,(late 9),12,13.",
+ "waves": [
+  {
+   "kind": "gap",
+   "lost": 4,
+   "order": [
+    5,
+    6
+   ]
+  },
+  {
+   "kind": "late",
+   "seq": 4
+  },
+  {
+   "kind": "gap",
+   "lost": 9,
+   "order": [
+    10,
+    11
+   ]
+  },
+  {
+   "kind": "late",
+   "seq": 9
+  }
+ ],
+ "rules_used": [
+  "R2_ATO03"
+ ],
+ "open_questions": [
+  "Does the response to a gap-waiting event arrive after the gap timeout (assumed yes; client waits up to 8s)."
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-601",
+       "customer_id": "C-601",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-ATO-03",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "ACK. Ruleset: only R-ATO-03 (hold if failed_logins_45m>=2 and sim swap <=60 min). Balance 100000."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 2,
+    "received_at": "2026-12-10T23:00:03+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "ACK. SIM swap at 23:00."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 3,
+    "received_at": "2026-12-10T23:05:03+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "ACK. Failed login #1 at 23:05."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 4,
+    "received_at": "2026-12-10T23:10:02+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "late",
+   "send_after_ms": 6000,
+   "status": 409,
+   "body": {
+    "error": "STALE_SEQ"
+   },
+   "note": "LOST: the 2nd failed login (23:10), never delivered on time. Its slot is given up 1500 ms after seq 5 arrives; this late copy is sent >=4 s after that -> 409 STALE_SEQ, no effect (not stored, features never see it). If wrongly processed: failed_logins_45m would be 2 at seq 5/6 -> HOLD instead of APPROVE, balances differ."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 5,
+    "received_at": "2026-12-10T23:20:03+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-601",
+    "rail": "NPSB",
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-601",
+     "bank": "Eastern Bank",
+     "name": "Payee X-601",
+     "first_seen": null
+    },
+    "amount": 20000,
+    "memo": "gap test"
+   },
+   "wave": "gap",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 80000,
+    "facts": {
+     "f.failed_logins_45m": 1,
+     "f.mins_since_sim_swap": 20
+    },
+    "explanation": "APPROVE (no rule matched); facts: f.failed_logins_45m=1, f.mins_since_sim_swap=20."
+   },
+   "note": "Arrives before 4; waits 1500 ms gap timeout, then processed. failed_logins_45m window [22:35,23:20]: only seq3 (23:05) = 1 (lost seq4 not seen) -> <2, rule does not match -> APPROVE. mins_since_sim_swap=floor(20)=20. balance 100000-20000=80000. If seq4 were wrongly counted: 2>=2 and 20<=60 -> HOLD ACCOUNT_TAKEOVER by R-ATO-03."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 6,
+    "received_at": "2026-12-10T23:25:03+06:00",
+    "ts": "2026-12-10T23:25:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-601",
+    "rail": "NPSB",
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-602",
+     "bank": "Eastern Bank",
+     "name": "Payee X-602",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "gap test"
+   },
+   "wave": "gap",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 73000,
+    "facts": {
+     "f.failed_logins_45m": 1,
+     "f.mins_since_sim_swap": 25
+    },
+    "explanation": "APPROVE (no rule matched); facts: f.failed_logins_45m=1, f.mins_since_sim_swap=25."
+   },
+   "note": "Processed right after 5, in order. failed=1 (window [22:40,23:25]: seq3 only), sim=25 -> APPROVE. balance 80000-7000=73000. Wrongly counting seq4 would give HOLD."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 7,
+    "received_at": "2026-12-10T23:30:03+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "ACK. Failed login (23:30), counted by later features."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 8,
+    "received_at": "2026-12-10T23:35:03+06:00",
+    "ts": "2026-12-10T23:35:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-601",
+    "rail": "NPSB",
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-603",
+     "bank": "Eastern Bank",
+     "name": "Payee X-603",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "gap test"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-03"
+    ],
+    "actions": [],
+    "balance_after": 64000,
+    "facts": {
+     "f.failed_logins_45m": 2,
+     "f.mins_since_sim_swap": 35
+    },
+    "explanation": "HOLD by R-ATO-03 (ACCOUNT_TAKEOVER); facts: f.failed_logins_45m=2, f.mins_since_sim_swap=35."
+   },
+   "note": "failed_logins_45m window [22:50,23:35]: seq3 (23:05) + seq7 (23:30) = 2 (lost seq4 would make 3; not counted). sim=35<=60 -> R-ATO-03 matches -> HOLD ACCOUNT_TAKEOVER. Capacity hour 2026-12-10T23: 1 of 5 used. Reserved 9000: balance 73000-9000=64000."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 9,
+    "received_at": "2026-12-10T23:40:02+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-601",
+    "rail": "NPSB",
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-604",
+     "bank": "Eastern Bank",
+     "name": "Payee X-604",
+     "first_seen": null
+    },
+    "amount": 30000,
+    "memo": "gap test"
+   },
+   "wave": "late",
+   "send_after_ms": 6000,
+   "status": 409,
+   "body": {
+    "error": "STALE_SEQ"
+   },
+   "note": "LOST: second lost seq (a 30000 transfer at 23:40, would be HOLD: failed=2, sim=40). Late copy >=4 s after slot given up -> 409 STALE_SEQ, no effect. If wrongly processed it would reserve 30000: balance 34000 and seq 11 (50000) would become DECLINE INSUFFICIENT_FUNDS."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 10,
+    "received_at": "2026-12-10T23:45:03+06:00",
+    "ts": "2026-12-10T23:45:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "gap",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "ACK. Successful login (23:45); processed after the gap on seq 9 expired."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 11,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-601",
+    "rail": "NPSB",
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-605",
+     "bank": "Eastern Bank",
+     "name": "Payee X-605",
+     "first_seen": null
+    },
+    "amount": 50000,
+    "memo": "gap test"
+   },
+   "wave": "gap",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-03"
+    ],
+    "actions": [],
+    "balance_after": 14000,
+    "facts": {
+     "f.failed_logins_45m": 2,
+     "f.mins_since_sim_swap": 50
+    },
+    "explanation": "HOLD by R-ATO-03 (ACCOUNT_TAKEOVER); facts: f.failed_logins_45m=2, f.mins_since_sim_swap=50."
+   },
+   "note": "Window [23:05,23:50] inclusive: seq3 (23:05, exactly 45 min ago) + seq7 (23:30) = 2 -> failed=2; sim=50<=60 -> HOLD ACCOUNT_TAKEOVER. Capacity hour 23: 2 of 5. Funds check: available 64000 >= 50000 (lost seq9 never reserved 30000). balance 64000-50000=14000."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 12,
+    "received_at": "2026-12-10T23:58:03+06:00",
+    "ts": "2026-12-10T23:58:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-601",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-601",
+    "rail": "NPSB",
+    "device_id": "D-601",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-606",
+     "bank": "Eastern Bank",
+     "name": "Payee X-606",
+     "first_seen": null
+    },
+    "amount": 4000,
+    "memo": "gap test"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 10000,
+    "facts": {
+     "f.failed_logins_45m": 1,
+     "f.mins_since_sim_swap": 58
+    },
+    "explanation": "APPROVE (no rule matched); facts: f.failed_logins_45m=1, f.mins_since_sim_swap=58."
+   },
+   "note": "Normal event after both gaps. Window [23:13,23:58]: only seq7 (23:30) = 1 (seq3 at 23:05 is outside) -> no match though sim=58<=60 -> APPROVE. balance 14000-4000=10000."
+  },
+  {
+   "event": {
+    "session_id": "S-601",
+    "seq": 13,
+    "received_at": "2026-12-11T00:05:03+06:00",
+    "ts": "2026-12-11T00:05:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "ACK."
+  }
+ ]
+}

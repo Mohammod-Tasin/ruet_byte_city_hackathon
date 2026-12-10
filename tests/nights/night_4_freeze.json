@@ -1,0 +1,689 @@
+{
+ "night": "N4-FREEZE",
+ "title": "Freeze: ATO decline freezes one account only",
+ "mechanic": "R-ATO-02 decline with freeze action; later money-out from frozen account -> ACCOUNT_FROZEN (beats INSUFFICIENT_FUNDS); credits still land; other accounts unaffected",
+ "path": "main",
+ "rules_used": [
+  "R1_ATO02"
+ ],
+ "waves": [],
+ "format_notes": "Same as Night 0: all deliveries sent in seq order (wave \"seq\"); expected body per delivery; facts = built-ins read by enabled rules (f.mins_since_sim_swap, counterparty.is_new, f.out_count_10m), null if missing.",
+ "open_questions": [],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-401",
+       "customer_id": "C-401",
+       "balance": 120000
+      },
+      {
+       "account_id": "A-402",
+       "customer_id": "C-402",
+       "balance": 90000
+      },
+      {
+       "account_id": "A-403",
+       "customer_id": "C-403",
+       "balance": 150000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-ATO-02",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Trivial ACK."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 2,
+    "received_at": "2026-12-10T22:43:00+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-403",
+     "segment": "GENERAL",
+     "age_band": "46-59",
+     "avg_monthly_out": 25000,
+     "home_geo": "Khulna",
+     "account_age_days": 2000,
+     "last_active_days": 0
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Trivial ACK. C-403 SIM swap at 22:40 (used later: 75 min before seq 14, outside 60)."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 3,
+    "received_at": "2026-12-10T23:04:00+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Trivial ACK."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 4,
+    "received_at": "2026-12-10T23:11:00+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Trivial ACK. C-401 SIM swap at 23:10."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 5,
+    "received_at": "2026-12-10T23:14:00+06:00",
+    "ts": "2026-12-10T23:12:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-401",
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-501",
+     "bank": "Eastern Bank",
+     "name": "Payee X-501",
+     "first_seen": "2026-11-02"
+    },
+    "amount": 8000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 112000,
+    "facts": {
+     "f.mins_since_sim_swap": 2,
+     "counterparty.is_new": false,
+     "f.out_count_10m": 0
+    },
+    "explanation": "No rule matched; default APPROVE."
+   },
+   "note": "Existing payee (first_seen set) -> is_new=false so R-ATO-02 fails despite SIM swap 2 min ago (23:10->23:12). out_count_10m=0 (no earlier OUT). balance 120000-8000=112000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 6,
+    "received_at": "2026-12-10T23:18:00+06:00",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-401",
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-502",
+     "bank": "Eastern Bank",
+     "name": "Payee X-502",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "quick"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-02"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-401"
+     }
+    ],
+    "balance_after": 112000,
+    "facts": {
+     "f.mins_since_sim_swap": 5,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 1
+    },
+    "explanation": "DECLINE by R-ATO-02 (ACCOUNT_TAKEOVER); account frozen."
+   },
+   "note": "mins since swap 23:10->23:15=5 (<=60); new payee; amount 9000<50000 but out_count_10m=1 (seq5 at 23:12 in [23:05,23:15]; current not counted) -> any true -> match. DECLINE+freeze+stop. balance unchanged 112000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 7,
+    "received_at": "2026-12-10T23:22:00+06:00",
+    "ts": "2026-12-10T23:18:00+06:00",
+    "type": "MFS_CASHOUT",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-401",
+    "amount": 2000,
+    "agent_id": "AG-77",
+    "geo": "Dhaka"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 112000,
+    "facts": {},
+    "explanation": "Account frozen."
+   },
+   "note": "Step 2: A-401 frozen by seq6. matched_rules/actions empty, facts {}, balance unchanged 112000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 8,
+    "received_at": "2026-12-10T23:21:00+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-401",
+    "amount": 500000,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 112000,
+    "facts": {},
+    "explanation": "Account frozen."
+   },
+   "note": "Amount 500000 > balance 112000 would be INSUFFICIENT_FUNDS (step 3) but frozen (step 2) wins -> ACCOUNT_FROZEN. balance unchanged."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 9,
+    "received_at": "2026-12-10T23:27:00+06:00",
+    "ts": "2026-12-10T23:25:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-401",
+    "amount": 35000,
+    "source": "Byte Corp"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 147000,
+    "facts": {},
+    "explanation": "Credit applied."
+   },
+   "note": "Money-in skips frozen check and rules; 112000+35000=147000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 10,
+    "received_at": "2026-12-10T23:33:00+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "REMITTANCE_IN",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-401",
+    "amount": 12000,
+    "source_country": "MY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 159000,
+    "facts": {},
+    "explanation": "Credit applied."
+   },
+   "note": "Money-in into frozen account still credited; 147000+12000=159000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 11,
+    "received_at": "2026-12-10T23:39:00+06:00",
+    "ts": "2026-12-10T23:35:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-401",
+    "amount": 1000,
+    "card_id": "K-401",
+    "merchant": {
+     "id": "M-1",
+     "category": "GROCERY",
+     "country": "BD"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 159000,
+    "facts": {},
+    "explanation": "Account frozen."
+   },
+   "note": "Card payment from frozen account -> ACCOUNT_FROZEN; balance stays 159000 (credits kept)."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 12,
+    "received_at": "2026-12-10T23:41:00+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-402",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "avg_monthly_out": 70000,
+     "home_geo": "Chattogram",
+     "account_age_days": 400,
+     "last_active_days": 2
+    },
+    "account_id": "A-402",
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-503",
+     "bank": "Eastern Bank",
+     "name": "Payee X-503",
+     "first_seen": null
+    },
+    "amount": 20000,
+    "memo": "stock"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 70000,
+    "facts": {
+     "f.mins_since_sim_swap": null,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 0
+    },
+    "explanation": "No rule matched."
+   },
+   "note": "Other account unaffected by A-401 freeze. C-402 never SIM swapped -> mins_since_sim_swap missing (null) -> rule false; new payee true; out_count_10m=0. 90000-20000=70000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 13,
+    "received_at": "2026-12-10T23:47:00+06:00",
+    "ts": "2026-12-10T23:45:00+06:00",
+    "type": "MFS_CASHOUT",
+    "customer": {
+     "id": "C-402",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "avg_monthly_out": 70000,
+     "home_geo": "Chattogram",
+     "account_age_days": 400,
+     "last_active_days": 2
+    },
+    "account_id": "A-402",
+    "amount": 5000,
+    "agent_id": "AG-12",
+    "geo": "Chattogram"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 65000,
+    "facts": {
+     "f.mins_since_sim_swap": null,
+     "counterparty.is_new": null,
+     "f.out_count_10m": 1
+    },
+    "explanation": "No rule matched."
+   },
+   "note": "MFS cash-out has no counterparty -> is_new missing (null). out_count_10m=1 (seq12 at 23:40 within [23:35,23:45]). mins null. 70000-5000=65000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 14,
+    "received_at": "2026-12-10T23:58:00+06:00",
+    "ts": "2026-12-10T23:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-403",
+     "segment": "GENERAL",
+     "age_band": "46-59",
+     "avg_monthly_out": 25000,
+     "home_geo": "Khulna",
+     "account_age_days": 2000,
+     "last_active_days": 0
+    },
+    "account_id": "A-403",
+    "rail": "NPSB",
+    "device_id": "D-403",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-504",
+     "bank": "Eastern Bank",
+     "name": "Payee X-504",
+     "first_seen": null
+    },
+    "amount": 60000,
+    "memo": "land"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 90000,
+    "facts": {
+     "f.mins_since_sim_swap": 75,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 0
+    },
+    "explanation": "No rule matched."
+   },
+   "note": "Amount 60000>=50000 and new payee, but SIM swap was 22:40 -> 23:55 = 75 min >60 so rule fails. 150000-60000=90000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 15,
+    "received_at": "2026-12-11T00:09:00+06:00",
+    "ts": "2026-12-11T00:05:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-401",
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-505",
+     "bank": "Eastern Bank",
+     "name": "Payee X-505",
+     "first_seen": "2026-11-02"
+    },
+    "amount": 100,
+    "memo": "tea"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 159000,
+    "facts": {},
+    "explanation": "Account frozen."
+   },
+   "note": "Still frozen at 00:05 (freeze lasts all night); small amount; balance 159000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 16,
+    "received_at": "2026-12-11T00:11:00+06:00",
+    "ts": "2026-12-11T00:10:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-402",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "avg_monthly_out": 70000,
+     "home_geo": "Chattogram",
+     "account_age_days": 400,
+     "last_active_days": 2
+    },
+    "account_id": "A-402",
+    "amount": 3000,
+    "biller_category": "WATER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 62000,
+    "facts": {
+     "f.mins_since_sim_swap": null,
+     "counterparty.is_new": null,
+     "f.out_count_10m": 0
+    },
+    "explanation": "No rule matched."
+   },
+   "note": "out_count_10m for A-402 in [00:00,00:10]: seq12 23:40 and seq13 23:45 are outside -> 0. 65000-3000=62000."
+  },
+  {
+   "event": {
+    "session_id": "S-401",
+    "seq": 17,
+    "received_at": "2026-12-11T00:22:00+06:00",
+    "ts": "2026-12-11T00:20:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Trivial ACK."
+  }
+ ]
+}

@@ -1,0 +1,675 @@
+{
+ "night": "N-5",
+ "title": "Night 5: out-of-order arrival",
+ "mechanic": "Several ooo blocks in which a failed LOGIN / SIM_SWAP / earlier TRANSFER is sent AFTER a later-seq TRANSFER; the sequencer must wait (gap_timeout_ms 1500) and process in seq order, so f.failed_logins_45m / f.mins_since_sim_swap / f.out_count_10m see the late events. Windows use ts, never received_at.",
+ "path": "main",
+ "format_notes": "deliveries are listed in seq order. wave 'seq' = sent in order. wave 'ooo' + 'block':k = part of ooo block k; top-level waves[] gives SEND order: seq waves first in listing order (all non-ooo events sent in seq order, each ooo block sent at its place), each ooo entry {kind:'ooo',block:k,order:[seqs in send order],stagger_ms:<=100 between sends}. Sends of a block are spaced ~40 ms apart; the highest-seq event is sent first. Every response is expected to be the in-order-processing response; the response to an event sent early is returned once its predecessors arrive (within gap_timeout_ms). received_at is deliberately scrambled (late-seq events carry earlier received_at than the missing earlier-seq ones).",
+ "waves": [
+  {
+   "kind": "seq",
+   "seqs": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "kind": "ooo",
+   "block": 0,
+   "order": [
+    5,
+    4
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "seq",
+   "seqs": [
+    6,
+    7
+   ]
+  },
+  {
+   "kind": "ooo",
+   "block": 1,
+   "order": [
+    9,
+    8
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "ooo",
+   "block": 2,
+   "order": [
+    12,
+    10,
+    11
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "ooo",
+   "block": 3,
+   "order": [
+    14,
+    13
+   ],
+   "stagger_ms": 40
+  },
+  {
+   "kind": "seq",
+   "seqs": [
+    15
+   ]
+  }
+ ],
+ "rules_used": [
+  "R2_ATO02",
+  "R2_ATO03"
+ ],
+ "open_questions": [],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-501",
+       "customer_id": "C-501",
+       "balance": 200000
+      },
+      {
+       "account_id": "A-502",
+       "customer_id": "C-502",
+       "balance": 150000
+      }
+     ],
+     "rules": {
+      "version": "R-2",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-ATO-02",
+        "priority": 10,
+        "enabled": true,
+        "text": "Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules."
+       },
+       {
+        "id": "R-ATO-03",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Ruleset R-2 (R-ATO-02 prio 10 stop=true, R-ATO-03 prio 20 stop=false) live from the start. A-501 bal 200000, A-502 bal 150000, hold cap 5/hour."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:03+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    },
+    "device_id": "D-501",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Failed login C-501 at 22:40 (counts for failed_logins_45m)."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 3,
+    "received_at": "2026-12-10T22:42:02+06:00",
+    "ts": "2026-12-10T22:42:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "SIM swap C-501 at 22:42:00."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 4,
+    "received_at": "2026-12-10T22:55:03+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    },
+    "device_id": "D-501",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "ooo",
+   "block": 0,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Failed login sent AFTER seq 5 (wave 0 order [5,4]), processed before it. received_at deliberately later than seq 5's."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 5,
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    },
+    "account_id": "A-501",
+    "rail": "NPSB",
+    "device_id": "D-501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-901",
+     "bank": "Eastern Bank",
+     "name": "Payee X-901",
+     "first_seen": null
+    },
+    "amount": 12000,
+    "memo": "payment"
+   },
+   "wave": "ooo",
+   "block": 0,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-03"
+    ],
+    "actions": [],
+    "balance_after": 188000,
+    "facts": {
+     "f.mins_since_sim_swap": 13,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 0,
+     "f.failed_logins_45m": 2
+    },
+    "explanation": "HOLD by R-ATO-03 (ACCOUNT_TAKEOVER); facts: sim swap 13 min ago, new payee, 0 outgoing in 10m, 2 failed logins in 45m."
+   },
+   "note": "Processed only after seq 4. failed_logins_45m: window [22:10:00,22:55:00] holds fails at 22:40 (seq2) and 22:50 (seq4) = 2 (1 if seq4 were missed -> APPROVE). mins_since_sim_swap: 22:42:00->22:55:00 = 780s = 13. out_count_10m = 0 (no earlier OUT). R-ATO-02: 13<=60, is_new true, but amount 12000<50000 and out_count 0<1 -> false. R-ATO-03: 2>=2 and 13<=60 -> HOLD ACCOUNT_TAKEOVER, no stop. Hour 22 capacity 0/5 -> stays HOLD. balance 200000-12000 reserved = 188000."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 6,
+    "received_at": "2026-12-10T23:40:02+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    },
+    "device_id": "D-501",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Failed login C-501 at 23:40."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 7,
+    "received_at": "2026-12-10T23:44:02+06:00",
+    "ts": "2026-12-10T23:44:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    },
+    "device_id": "D-501",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Failed login C-501 at 23:44."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 8,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:46:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    }
+   },
+   "wave": "ooo",
+   "block": 1,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Second SIM swap, sent AFTER seq 9 (wave 1 order [9,8]), processed before it. Latest swap is now 23:46."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 9,
+    "received_at": "2026-12-10T23:50:02+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    },
+    "account_id": "A-501",
+    "rail": "NPSB",
+    "device_id": "D-501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-905",
+     "bank": "Eastern Bank",
+     "name": "Payee X-905",
+     "first_seen": "2026-12-03"
+    },
+    "amount": 9000,
+    "memo": "payment"
+   },
+   "wave": "ooo",
+   "block": 1,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-03"
+    ],
+    "actions": [],
+    "balance_after": 179000,
+    "facts": {
+     "f.mins_since_sim_swap": 4,
+     "counterparty.is_new": false,
+     "f.out_count_10m": 0,
+     "f.failed_logins_45m": 2
+    },
+    "explanation": "HOLD by R-ATO-03 (ACCOUNT_TAKEOVER); facts: sim swap 4 min ago, known payee, 0 outgoing in 10m, 2 failed logins in 45m."
+   },
+   "note": "Processed only after seq 8. mins_since_sim_swap uses the LATEST swap 23:46:00 -> 23:50:00 = 240s = 4 (with the stale 22:42 swap it would be 68 > 60 -> APPROVE). failed_logins_45m: window [23:05:00,23:50:00]: 23:40 and 23:44 = 2 (22:50 is out). is_new false (first_seen 2026-12-03) so R-ATO-02 false. out_count_10m: window [23:40:00,23:50:00] has no OUT (seq5 was 22:55) = 0. R-ATO-03 true -> HOLD. Hour 23 capacity 0/5 -> HOLD (hour-22 hold does not count). balance 188000-9000 = 179000."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 10,
+    "received_at": "2026-12-11T00:14:02+06:00",
+    "ts": "2026-12-11T00:10:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-502",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram",
+     "account_age_days": 1200,
+     "last_active_days": 1
+    },
+    "device_id": "D-502",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "ooo",
+   "block": 2,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Failed login C-502 at 00:10, sent 2nd of the shuffled block (wave 2 order [12,10,11])."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 11,
+    "received_at": "2026-12-11T00:14:03+06:00",
+    "ts": "2026-12-11T00:12:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-502",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram",
+     "account_age_days": 1200,
+     "last_active_days": 1
+    }
+   },
+   "wave": "ooo",
+   "block": 2,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "SIM swap C-502 at 00:12:00, sent 3rd of the shuffled block."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 12,
+    "received_at": "2026-12-11T00:14:01+06:00",
+    "ts": "2026-12-11T00:14:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-502",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram",
+     "account_age_days": 1200,
+     "last_active_days": 1
+    },
+    "account_id": "A-502",
+    "rail": "NPSB",
+    "device_id": "D-502",
+    "geo": "Chattogram",
+    "counterparty": {
+     "account_id": "X-904",
+     "bank": "Eastern Bank",
+     "name": "Payee X-904",
+     "first_seen": null
+    },
+    "amount": 60000,
+    "memo": "payment"
+   },
+   "wave": "ooo",
+   "block": 2,
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-02"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-502"
+     }
+    ],
+    "balance_after": 150000,
+    "facts": {
+     "f.mins_since_sim_swap": 2,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 0,
+     "f.failed_logins_45m": 1
+    },
+    "explanation": "DECLINE by R-ATO-02 (ACCOUNT_TAKEOVER); account frozen."
+   },
+   "note": "Sent FIRST but processed last (seq 10, 11 first). mins_since_sim_swap: 00:12:00->00:14:00 = 120s = 2. is_new true, amount 60000>=50000 -> R-ATO-02 matches: DECLINE, ACCOUNT_TAKEOVER, freeze, stop (R-ATO-03 not evaluated). Facts still list every fact an enabled rule reads: out_count_10m 0 (A-502 no earlier OUT), failed_logins_45m 1 (window [23:29:00,00:14:00] holds only the 00:10 fail; C-501's logins are another customer). Balance 150000 >= 60000 so step 3 passes; DECLINE leaves 150000. Actions FREEZE A-502."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 13,
+    "received_at": "2026-12-11T00:32:03+06:00",
+    "ts": "2026-12-11T00:30:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    },
+    "account_id": "A-501",
+    "rail": "NPSB",
+    "device_id": "D-501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-907",
+     "bank": "Eastern Bank",
+     "name": "Payee X-907",
+     "first_seen": "2026-11-20"
+    },
+    "amount": 5000,
+    "memo": "payment"
+   },
+   "wave": "ooo",
+   "block": 3,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 174000,
+    "facts": {
+     "f.mins_since_sim_swap": 44,
+     "counterparty.is_new": false,
+     "f.out_count_10m": 0,
+     "f.failed_logins_45m": 0
+    },
+    "explanation": "APPROVE by default; no rule matched."
+   },
+   "note": "Sent AFTER seq 14, processed before it. mins_since_sim_swap: latest swap 23:46:00 -> 00:30:00 = 44 min = 44. is_new false -> R-ATO-02 false. failed_logins_45m: window [23:45:00,00:30:00]; fails at 23:40 and 23:44 are just outside -> 0 -> R-ATO-03 false. out_count_10m 0 (last OUT seq9 at 23:50). No match -> default APPROVE/NONE. balance 179000-5000 = 174000 (seq9 hold still reserved)."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 14,
+    "received_at": "2026-12-11T00:32:02+06:00",
+    "ts": "2026-12-11T00:32:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-501",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 2
+    },
+    "account_id": "A-501",
+    "rail": "NPSB",
+    "device_id": "D-501",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-908",
+     "bank": "Eastern Bank",
+     "name": "Payee X-908",
+     "first_seen": null
+    },
+    "amount": 6000,
+    "memo": "payment"
+   },
+   "wave": "ooo",
+   "block": 3,
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-02"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-501"
+     }
+    ],
+    "balance_after": 174000,
+    "facts": {
+     "f.mins_since_sim_swap": 46,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 1,
+     "f.failed_logins_45m": 0
+    },
+    "explanation": "DECLINE by R-ATO-02 (ACCOUNT_TAKEOVER); account frozen."
+   },
+   "note": "Sent FIRST but processed after seq 13. mins_since_sim_swap 23:46:00->00:32:00 = 46. is_new true. amount 6000<50000 but out_count_10m: window [00:22:00,00:32:00] contains seq13 (00:30:00, any decision) = 1 >=1 -> R-ATO-02 true (without seq13 it would be 0 and the night would APPROVE). DECLINE, freeze A-501, stop. failed_logins_45m window [23:47:00,00:32:00] = 0. DECLINE leaves balance 174000."
+  },
+  {
+   "event": {
+    "session_id": "S-501",
+    "seq": 15,
+    "received_at": "2026-12-11T00:40:00+06:00",
+    "ts": "2026-12-11T00:40:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "End of night."
+  }
+ ]
+}

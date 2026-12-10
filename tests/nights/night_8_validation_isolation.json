@@ -1,0 +1,1340 @@
+{
+ "night": "night_8",
+ "title": "Validation (all 400 codes) + session isolation",
+ "mechanic": "Part 1 (S-801): each 400 error code, each rejected event not taking its seq turn nor changing state; Part 2: S-801 and S-802 interleaved with the same account ids A-1/A-2: balances, holds, hold capacity, rules, freezes are per session.",
+ "path": "main",
+ "waves": [
+  {
+   "kind": "interleave",
+   "note": "deliveries are listed in SEND order (two sessions interleaved)"
+  }
+ ],
+ "rules_used": [
+  "01_not_over_group",
+  "R1_ATO02"
+ ],
+ "format_notes": "Deliveries are listed in SEND order, not seq order, because two sessions S-801 and S-802 are interleaved; within one session seq order holds for accepted events. wave 'seq' = valid event; wave 'rej' = typed invalid event (status 400) whose seq is later reused by a valid event of the same session (it neither takes the turn nor changes state); wave 'raw' = the HTTP request body is the STRING in 'event' sent verbatim (not JSON-encoded again), status 400. S-802 starts with an empty ruleset (as asked) and a RULES_UPDATE (seq 4) adds R1_ATO02 (id R-ATO) and 01_not_over_group (id R-MULE), because an empty ruleset cannot freeze. facts = values of facts read by enabled rules (event.* excluded): S-801 only reads event.* so facts {}.",
+ "open_questions": [
+  "f.out_count_10m for events following a declined/held OUT event is not used here (only approved/held earlier OUT events are before the window or absent)",
+  "Whether UNKNOWN_SESSION should be checked before JSON field validation is irrelevant here: the rejected S-899 event is otherwise fully valid"
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 1,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 50000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-MULE",
+        "priority": 10,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "S-801 start: hold capacity 1/hour, rules = 01_not_over_group as R-MULE. A-1 100000, A-2 50000."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 1,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 30000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 20000
+      }
+     ],
+     "rules": {
+      "version": "R-0",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": []
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "S-802 start: SAME account ids A-1/A-2 but balances 30000/20000, hold capacity 1/hour, EMPTY ruleset (default APPROVE/NONE)."
+  },
+  {
+   "event": "not json",
+   "wave": "raw",
+   "status": 400,
+   "body": {
+    "error": "MALFORMED_JSON"
+   },
+   "note": "raw body: the text not json is not valid JSON."
+  },
+  {
+   "event": "[1,2]",
+   "wave": "raw",
+   "status": 400,
+   "body": {
+    "error": "MALFORMED_JSON"
+   },
+   "note": "raw body: valid JSON but an array, not an object -> MALFORMED_JSON."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:03+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-10",
+     "bank": "Eastern Bank",
+     "name": "Payee X-10",
+     "first_seen": null
+    },
+    "amount": 3000,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "MISSING_FIELD"
+   },
+   "note": "seq 2 TRANSFER without rail (only problem). Does not take seq 2; no state change."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:03+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-10",
+     "bank": "Eastern Bank",
+     "name": "Payee X-10",
+     "first_seen": null
+    },
+    "amount": 3000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 97000,
+    "facts": {},
+    "explanation": "No rule matched; default APPROVE."
+   },
+   "note": "3000<5000 and rail NPSB -> the inner all is true, not(..) false, R-MULE does not match -> default APPROVE/NONE (the rejected seq-2 attempt left seq 2 free). balance 100000-3000=97000. Rule reads only event.* so facts {}."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 2,
+    "received_at": "2026-12-10T22:35:03+06:00",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "S-802 only: C-1 SIM swap at 22:35. S-801 never sees it."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 3,
+    "received_at": "2026-12-10T22:45:03+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-10",
+     "bank": "Eastern Bank",
+     "name": "Payee X-10",
+     "first_seen": null
+    },
+    "amount": 6000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 24000,
+    "facts": {},
+    "explanation": "Empty ruleset: default APPROVE."
+   },
+   "note": "Empty ruleset -> default APPROVE/NONE, no rules, facts {}. A-1 of S-802: 30000-6000=24000 (S-801 A-1 is 97000 meanwhile)."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 3,
+    "received_at": "2026-12-10T22:50:03+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "BEFTN",
+    "device_id": null,
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-11",
+     "bank": "Eastern Bank",
+     "name": "Payee X-11",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "MISSING_FIELD"
+   },
+   "note": "device_id present with value null (only problem) -> MISSING_FIELD."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 3,
+    "received_at": "2026-12-10T22:50:03+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "BEFTN",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-11",
+     "bank": "Eastern Bank",
+     "name": "Payee X-11",
+     "first_seen": null
+    },
+    "amount": 12500.5,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   },
+   "note": "amount 12500.5 is not an integer -> INVALID_FIELD."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 3,
+    "received_at": "2026-12-10T22:50:03+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "BEFTN",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-11",
+     "bank": "Eastern Bank",
+     "name": "Payee X-11",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE"
+    ],
+    "actions": [],
+    "balance_after": 88000,
+    "facts": {},
+    "explanation": "HOLD by R-MULE."
+   },
+   "note": "BEFTN 9000: amount<5000 false -> all false -> not true -> R-MULE HOLD MULE_ACTIVITY. Hour key 2026-12-10T22 capacity 1 unused -> stays HOLD; reserves 9000: 97000-9000=88000. Rejected attempts above did not use capacity or balance."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 4,
+    "received_at": "2026-12-10T22:55:03+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-1",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-ATO",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."
+      },
+      {
+       "id": "R-MULE",
+       "priority": 20,
+       "enabled": true,
+       "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "S-802 only: ruleset becomes R-ATO (R1_ATO02, p10) + R-MULE (01_not_over_group, p20). S-801 ruleset unchanged."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 4,
+    "received_at": "2026-12-10T22:58:03+06:00",
+    "ts": "2026-12-10T22:58:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "BEFTN",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-11",
+     "bank": "Eastern Bank",
+     "name": "Payee X-11",
+     "first_seen": null
+    },
+    "amount": 0,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   },
+   "note": "amount 0 is non-positive -> INVALID_FIELD."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 4,
+    "received_at": "2026-12-10T22:58:03+06:00",
+    "ts": "2026-12-10T22:58:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "SWIFT",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-11",
+     "bank": "Eastern Bank",
+     "name": "Payee X-11",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   },
+   "note": "rail SWIFT is not NPSB/BEFTN/RTGS/INTERNAL -> INVALID_FIELD."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 4,
+    "received_at": "2026-12-10T22:58:03+06:00",
+    "ts": "2026-12-10 22:58:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "BEFTN",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-11",
+     "bank": "Eastern Bank",
+     "name": "Payee X-11",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   },
+   "note": "ts not in YYYY-MM-DDTHH:MM:SS+06:00 form -> INVALID_FIELD."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 4,
+    "received_at": "2026-12-10T22:58:03+06:00",
+    "ts": "2026-12-10T22:58:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "BEFTN",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-11",
+     "bank": "Eastern Bank",
+     "name": "Payee X-11",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-MULE"
+    ],
+    "actions": [],
+    "balance_after": 81000,
+    "facts": {},
+    "explanation": "Rules said HOLD but hour 22 capacity used."
+   },
+   "note": "Same rule HOLDs (BEFTN, 7000>=5000) but hour 22 capacity (1) was used by seq 3 -> APPROVE with HOLD_CAPACITY_EXCEEDED, matched_rules stays [R-MULE]. Debit 7000: 88000-7000=81000."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 5,
+    "received_at": "2026-12-10T23:00:03+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-20",
+     "bank": "Eastern Bank",
+     "name": "Payee X-20",
+     "first_seen": null
+    },
+    "amount": 3000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 21000,
+    "facts": {
+     "f.mins_since_sim_swap": 25,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 0
+    },
+    "explanation": "No rule matched."
+   },
+   "note": "Facts read by enabled rules: sim swap 22:35 -> floor(25 min)=25 <=60, first_seen null -> is_new true, OUT events in [22:50,23:00]: the 22:45 transfer is 15 min back -> 0. R-ATO: amount-or-count branch false (event.amount 3000<50000, count 0) -> no. R-MULE: 3000<5000 and NPSB -> not(true) false. APPROVE, 24000-3000=21000."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:03+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "WIRE_TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "INTERNAL",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-2",
+     "bank": "Eastern Bank",
+     "name": "Payee A-2",
+     "first_seen": null
+    },
+    "amount": 4000,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "UNKNOWN_TYPE"
+   },
+   "note": "type WIRE_TRANSFER is not an event type -> UNKNOWN_TYPE."
+  },
+  {
+   "event": {
+    "session_id": "S-899",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:03+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "INTERNAL",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-2",
+     "bank": "Eastern Bank",
+     "name": "Payee A-2",
+     "first_seen": null
+    },
+    "amount": 4000,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "UNKNOWN_SESSION"
+   },
+   "note": "S-899 never had a SESSION_START -> UNKNOWN_SESSION."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:03+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-99",
+    "rail": "INTERNAL",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-2",
+     "bank": "Eastern Bank",
+     "name": "Payee A-2",
+     "first_seen": null
+    },
+    "amount": 4000,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "UNKNOWN_ACCOUNT"
+   },
+   "note": "account_id A-99 is not in config.accounts -> UNKNOWN_ACCOUNT."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:03+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "INTERNAL",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-77",
+     "bank": "Eastern Bank",
+     "name": "Payee A-77",
+     "first_seen": null
+    },
+    "amount": 4000,
+    "memo": "rent"
+   },
+   "wave": "rej",
+   "status": 400,
+   "body": {
+    "error": "UNKNOWN_ACCOUNT"
+   },
+   "note": "INTERNAL transfer whose counterparty.account_id A-77 is not in config.accounts -> UNKNOWN_ACCOUNT."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 6,
+    "received_at": "2026-12-10T23:05:03+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-2",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "rail": "BEFTN",
+    "device_id": "D-2",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-10",
+     "bank": "Eastern Bank",
+     "name": "Payee X-10",
+     "first_seen": "2026-11-01"
+    },
+    "amount": 5000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE"
+    ],
+    "actions": [],
+    "balance_after": 15000,
+    "facts": {
+     "f.mins_since_sim_swap": null,
+     "counterparty.is_new": false,
+     "f.out_count_10m": 0
+    },
+    "explanation": "HOLD by R-MULE."
+   },
+   "note": "C-2 never swapped SIM -> null; first_seen 2026-11-01 -> is_new false; no earlier A-2 OUT -> 0. R-ATO no. R-MULE: BEFTN -> HOLD. Hour 23 capacity of S-802 is unused (S-801 holds are separate) -> HOLD; reserve 5000: 20000-5000=15000."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:03+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "INTERNAL",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-2",
+     "bank": "Eastern Bank",
+     "name": "Payee A-2",
+     "first_seen": null
+    },
+    "amount": 4000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE"
+    ],
+    "actions": [],
+    "balance_after": 77000,
+    "facts": {},
+    "explanation": "HOLD by R-MULE."
+   },
+   "note": "INTERNAL rail is not NPSB -> inner all false -> HOLD. S-801 hour-23 capacity unused (the S-802 hold at 23:05 is another session) -> HOLD. Reserve 4000: 81000-4000=77000; A-2 not credited yet. All four rejected seq-5 attempts changed nothing."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 6,
+    "received_at": "2026-12-10T23:20:04+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 5,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "LEGIT on open HOLD seq 5: reservation captured, INTERNAL -> A-2 credited 4000: S-801 A-2 50000 -> 54000. No balance_after on non-money events."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 7,
+    "received_at": "2026-12-10T23:08:03+06:00",
+    "ts": "2026-12-10T23:08:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-30",
+     "bank": "Eastern Bank",
+     "name": "Payee X-30",
+     "first_seen": null
+    },
+    "amount": 4000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-1"
+     }
+    ],
+    "balance_after": 21000,
+    "facts": {
+     "f.mins_since_sim_swap": 33,
+     "counterparty.is_new": true,
+     "f.out_count_10m": 1
+    },
+    "explanation": "DECLINE by R-ATO, A-1 frozen."
+   },
+   "note": "sim swap 22:35 -> 33 min <=60; new payee; OUT in [22:58,23:08]: the 23:00 transfer -> 1 (>=1). All three hold -> R-ATO DECLINE ACCOUNT_TAKEOVER freeze, stop (R-MULE not evaluated). S-802 A-1 frozen; balance unchanged 21000."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 7,
+    "received_at": "2026-12-10T23:25:04+06:00",
+    "ts": "2026-12-10T23:25:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 3,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "FRAUD on open HOLD seq 3: 9000 released to S-801 A-1: 77000+9000=86000. Payee X-11 becomes confirmed_fraud (S-801 only)."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 8,
+    "received_at": "2026-12-10T23:15:03+06:00",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-10",
+     "bank": "Eastern Bank",
+     "name": "Payee X-10",
+     "first_seen": "2026-12-01"
+    },
+    "amount": 1000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 21000,
+    "facts": {},
+    "explanation": "A-1 is frozen."
+   },
+   "note": "Step 2: S-802 A-1 frozen -> DECLINE ACCOUNT_FROZEN before funds/rules; matched [], actions [], facts {}, balance unchanged 21000."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 8,
+    "received_at": "2026-12-10T23:30:03+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-2",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "rail": "NPSB",
+    "device_id": "D-2",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-12",
+     "bank": "Eastern Bank",
+     "name": "Payee X-12",
+     "first_seen": null
+    },
+    "amount": 2000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 52000,
+    "facts": {},
+    "explanation": "No rule matched."
+   },
+   "note": "NPSB 2000<5000 -> no match. A-2 of S-801: 54000-2000=52000 (S-802 A-2 is separate)."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 9,
+    "received_at": "2026-12-10T23:40:03+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-13",
+     "bank": "Eastern Bank",
+     "name": "Payee X-13",
+     "first_seen": null
+    },
+    "amount": 4999,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 81001,
+    "facts": {},
+    "explanation": "No rule matched."
+   },
+   "note": "4999<5000 and NPSB -> no match. 86000-4999=81001."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 9,
+    "received_at": "2026-12-10T23:20:03+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-2",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "rail": "INTERNAL",
+    "device_id": "D-2",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-1",
+     "bank": "Eastern Bank",
+     "name": "Payee A-1",
+     "first_seen": "2026-11-05"
+    },
+    "amount": 2000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-MULE"
+    ],
+    "actions": [],
+    "balance_after": 13000,
+    "facts": {
+     "f.mins_since_sim_swap": null,
+     "counterparty.is_new": false,
+     "f.out_count_10m": 0
+    },
+    "explanation": "HOLD capacity used."
+   },
+   "note": "C-2 no sim swap -> null; first_seen set -> false; OUT of A-2 in [23:10,23:20]: the 23:05 one is 15 min back -> 0. R-ATO no; R-MULE (INTERNAL) HOLD, but S-802 hour 23 capacity 1 used by seq 6 -> APPROVE HOLD_CAPACITY_EXCEEDED. Debit A-2 15000-2000=13000; credit S-802 A-1 (frozen, credits still allowed) 21000+2000=23000."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 10,
+    "received_at": "2026-12-10T23:30:03+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 5000,
+    "source": "Employer Ltd"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 28000,
+    "facts": {},
+    "explanation": "Money in credited."
+   },
+   "note": "Step 1 money in: credited even though A-1 is frozen: 23000+5000=28000; no rules, facts {}."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 10,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-14",
+     "bank": "Eastern Bank",
+     "name": "Payee X-14",
+     "first_seen": null
+    },
+    "amount": 85000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 81001,
+    "facts": {},
+    "explanation": "Available balance below amount."
+   },
+   "note": "Step 3: balance 81001 < 85000 -> DECLINE INSUFFICIENT_FUNDS; rules not reached (facts {}), no freeze, balance 81001."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 11,
+    "received_at": "2026-12-10T23:55:03+06:00",
+    "ts": "2026-12-10T23:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-10",
+     "bank": "Eastern Bank",
+     "name": "Payee X-10",
+     "first_seen": null
+    },
+    "amount": 1500,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 79501,
+    "facts": {},
+    "explanation": "No rule matched."
+   },
+   "note": "S-801 A-1 is NOT frozen (the freeze happened in S-802) -> normal flow. 1500<5000 NPSB -> no match. 81001-1500=79501."
+  },
+  {
+   "event": {
+    "session_id": "S-802",
+    "seq": 11,
+    "received_at": "2026-12-10T23:59:03+06:00",
+    "ts": "2026-12-10T23:59:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "S-802 end."
+  },
+  {
+   "event": {
+    "session_id": "S-801",
+    "seq": 12,
+    "received_at": "2026-12-10T23:59:05+06:00",
+    "ts": "2026-12-10T23:59:30+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "S-801 end."
+  }
+ ]
+}

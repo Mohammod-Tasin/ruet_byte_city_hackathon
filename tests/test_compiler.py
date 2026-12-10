@@ -101,7 +101,7 @@ CASES = [
      case({"all": []}, "APPROVE", "NONE", False, True)),
     ("12_confirmed_fraud",
      'Decline it as mule activity and freeze the account, and don\'t check any further rules, if both the payee has been confirmed by the analysts as a fraudster equals true and the customer first paid this payee 3 days ago or less.',
-     case({"all": [L("counterparty.confirmed_fraud", "eq", True), L("counterparty.first_seen_days", "lte", 3)]}, "DECLINE", "MULE_ACTIVITY", True, False)),
+     case({"all": [L("counterparty.confirmed_fraud", "eq", True), L("counterparty.first_seen_days", "lte", 3)]}, "DECLINE", "MULE_ACTIVITY", True, True)),
 ]
 
 

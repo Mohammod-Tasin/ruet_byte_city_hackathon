@@ -1,0 +1,555 @@
+{
+ "night": "L-01",
+ "title": "Night 1 LEDGER",
+ "mechanic": "Ledger: money in credited, all money-out kinds debit, INSUFFICIENT_FUNDS, INTERNAL credit to receiver who then spends, exact-balance debit to 0. Empty ruleset.",
+ "path": "main",
+ "format_notes": "Same as docs/Night_Watch_Night_0.json: all deliveries wave 'seq' in seq order; no special waves.",
+ "waves": [],
+ "rules_used": [],
+ "open_questions": [],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:03+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-201",
+       "customer_id": "C-201",
+       "balance": 10000
+      },
+      {
+       "account_id": "A-202",
+       "customer_id": "C-202",
+       "balance": 2000
+      },
+      {
+       "account_id": "A-203",
+       "customer_id": "C-203",
+       "balance": 500
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": []
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Empty ruleset, default APPROVE/NONE: no rule can match, so facts are {} everywhere."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:03+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 45000,
+    "source": "Byte Textiles Ltd"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 55000,
+    "facts": {},
+    "explanation": "APPROVE: money in credited, balance 55000."
+   },
+   "note": "Money in: credited, 10000+45000=55000. No rules, facts {}."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 3,
+    "received_at": "2026-12-10T22:45:03+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "REMITTANCE_IN",
+    "customer": {
+     "id": "C-203",
+     "segment": "EXPAT_FAMILY",
+     "age_band": "46-59",
+     "account_age_days": 2000,
+     "last_active_days": 3,
+     "avg_monthly_out": 8000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-203",
+    "amount": 12500,
+    "source_country": "UAE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 13000,
+    "facts": {},
+    "explanation": "APPROVE: money in credited, balance 13000."
+   },
+   "note": "Money in: 500+12500=13000."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 4,
+    "received_at": "2026-12-10T22:50:03+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 8000,
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-901",
+     "bank": "Eastern Bank",
+     "name": "Rahim Stores",
+     "first_seen": null
+    },
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 47000,
+    "facts": {},
+    "explanation": "APPROVE: debited 8000, balance 47000."
+   },
+   "note": "Approved debit: 55000-8000=47000 (default APPROVE, no rules)."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 5,
+    "received_at": "2026-12-10T23:00:03+06:00",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 20000,
+    "rail": "INTERNAL",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-202",
+     "bank": "Byte City Bank",
+     "name": "Karim",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 27000,
+    "facts": {},
+    "explanation": "APPROVE: debited 20000, balance 27000."
+   },
+   "note": "Approved INTERNAL: sender 47000-20000=27000; receiver A-202 credited immediately 2000+20000=22000."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 6,
+    "received_at": "2026-12-10T23:10:03+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 30000,
+    "rail": "BEFTN",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-902",
+     "bank": "Eastern Bank",
+     "name": "Land Dev Co",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 27000,
+    "facts": {},
+    "explanation": "DECLINE: INSUFFICIENT_FUNDS, balance 27000 < 30000."
+   },
+   "note": "Step 3: available 27000 < 30000 -> DECLINE INSUFFICIENT_FUNDS, balance unchanged 27000, matched_rules [], actions []."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 7,
+    "received_at": "2026-12-10T23:20:03+06:00",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-202",
+    "amount": 12000,
+    "rail": "RTGS",
+    "device_id": "D-202",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-903",
+     "bank": "Eastern Bank",
+     "name": "Supplier Ltd",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 10000,
+    "facts": {},
+    "explanation": "APPROVE: debited 12000, balance 10000."
+   },
+   "note": "Receiver spends credited money: A-202 22000 (opening balance was only 2000, so 12000 is affordable only thanks to the internal credit) -12000=10000."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 8,
+    "received_at": "2026-12-10T23:30:03+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "MFS_CASHOUT",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-202",
+    "amount": 3500,
+    "agent_id": "AG-77",
+    "geo": "Dhaka",
+    "memo": "cash"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 6500,
+    "facts": {},
+    "explanation": "APPROVE: debited 3500, balance 6500."
+   },
+   "note": "MFS cash-out debits: 10000-3500=6500."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 9,
+    "received_at": "2026-12-10T23:40:03+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "CARD_TXN",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-202",
+    "amount": 2500,
+    "card_id": "CARD-202",
+    "merchant": {
+     "id": "M-55",
+     "category": "GROCERY",
+     "country": "BD"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 4000,
+    "facts": {},
+    "explanation": "APPROVE: debited 2500, balance 4000."
+   },
+   "note": "Card payment debits: 6500-2500=4000."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 10,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-202",
+    "amount": 1500,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 2500,
+    "facts": {},
+    "explanation": "APPROVE: debited 1500, balance 2500."
+   },
+   "note": "Bill payment debits: 4000-1500=2500."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 11,
+    "received_at": "2026-12-10T23:55:03+06:00",
+    "ts": "2026-12-10T23:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-202",
+    "amount": 2500,
+    "rail": "INTERNAL",
+    "device_id": "D-202",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-203",
+     "bank": "Byte City Bank",
+     "name": "Nasrin",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "APPROVE: debited 2500, balance 0."
+   },
+   "note": "Exact-balance INTERNAL debit: 2500-2500=0 (allowed, amount == balance). Receiver A-203 credited 13000+2500=15500."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 12,
+    "received_at": "2026-12-10T23:58:03+06:00",
+    "ts": "2026-12-10T23:58:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "36-45",
+     "account_age_days": 400,
+     "last_active_days": 2,
+     "avg_monthly_out": 15000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-202",
+    "amount": 1,
+    "biller_category": "WATER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {},
+    "explanation": "DECLINE: INSUFFICIENT_FUNDS, balance 0 < 1."
+   },
+   "note": "Balance 0 < 1 -> DECLINE INSUFFICIENT_FUNDS, balance stays 0."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 13,
+    "received_at": "2026-12-10T23:59:03+06:00",
+    "ts": "2026-12-10T23:59:00+06:00",
+    "type": "BILL_PAY",
+    "customer": {
+     "id": "C-203",
+     "segment": "EXPAT_FAMILY",
+     "age_band": "46-59",
+     "account_age_days": 2000,
+     "last_active_days": 3,
+     "avg_monthly_out": 8000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-203",
+    "amount": 4000,
+    "biller_category": "GAS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 11500,
+    "facts": {},
+    "explanation": "APPROVE: debited 4000, balance 11500."
+   },
+   "note": "Receiver of internal credit spends it: 15500-4000=11500."
+  },
+  {
+   "event": {
+    "session_id": "S-101",
+    "seq": 14,
+    "received_at": "2026-12-11T00:10:03+06:00",
+    "ts": "2026-12-11T00:10:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Trivial ACK."
+  }
+ ]
+}

@@ -1,0 +1,923 @@
+{
+ "night": "P-07",
+ "title": "Night 7: duplicates",
+ "mechanic": "Same seq delivered twice: identical dup replays stored response (no second debit); dup after RULES_UPDATE replays OLD response; dup differing only in received_at replays; dup with changed payload -> 409 PAYLOAD_MISMATCH; dup of SESSION_START and RULES_UPDATE replay stored ACK without side effects.",
+ "path": "main",
+ "rules_used": [
+  "R2_ATO03",
+  "01_not_over_group",
+  "03_in_enum_approve"
+ ],
+ "format_notes": "Deliveries are listed in SEND order. Original deliveries have wave 'seq'. A repeated delivery has wave 'dup', 'of_seq' (the seq it repeats) and 'send_after_ms' (delay after the previous send; send it as a separate request right after the original/previous event). Its 'event' is the exact payload to send (may differ in received_at or, for 409 cases, in a changed field). Duplicates of already-answered seqs come after the original; in 'dup' deliveries the body is the expected answer (stored first answer, or 409). Rule ids: R-ATO-03=R2_ATO03, R-MULE-01=01_not_over_group, R-ENUM-03=03_in_enum_approve. Facts list only features read by enabled rules of the live ruleset (R-1/R-3: f.failed_logins_45m, f.mins_since_sim_swap; R-2: none).",
+ "open_questions": [
+  "Whether a 409 PAYLOAD_MISMATCH duplicate of a non-money event (seq 2) is graded identically; DECISIONS #4 says yes."
+ ],
+ "waves": [
+  {
+   "kind": "dup",
+   "note": "duplicates sent after the original per send_after_ms"
+  }
+ ],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 2,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-701",
+       "customer_id": "C-701",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-ATO-03",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+       },
+       {
+        "id": "R-MULE-01",
+        "priority": 20,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Session start; balance A-701 = 100000, hold capacity 2/hour, ruleset R-1 (R-ATO-03, R-MULE-01)."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:02+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Failed login #1 (counts for f.failed_logins_45m)."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 3,
+    "received_at": "2026-12-10T22:45:01+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "Failed login #2."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 4,
+    "received_at": "2026-12-10T22:50:03+06:00",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "SIM swap at 22:50."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 5,
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "NPSB",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-801",
+     "bank": "Eastern Bank",
+     "name": "Payee X-801",
+     "first_seen": null
+    },
+    "amount": 3000,
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-03"
+    ],
+    "actions": [],
+    "balance_after": 97000,
+    "facts": {
+     "f.failed_logins_45m": 2,
+     "f.mins_since_sim_swap": 5
+    },
+    "explanation": "HOLD by R-ATO-03 (ACCOUNT_TAKEOVER)."
+   },
+   "note": "R-ATO-03: failed logins in [22:10,22:55] = 2 (22:40, 22:45) >=2; sim swap 5 min ago <=60 -> HOLD. R-MULE-01: amount 3000<5000 AND NPSB -> inner true -> NOT false -> no match. Hold hour 22 uses 1/2. Reserved: 100000-3000 = 97000."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 5,
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "NPSB",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-801",
+     "bank": "Eastern Bank",
+     "name": "Payee X-801",
+     "first_seen": null
+    },
+    "amount": 3000,
+    "memo": "rent"
+   },
+   "wave": "dup",
+   "of_seq": 5,
+   "send_after_ms": 200,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "R-ATO-03"
+    ],
+    "actions": [],
+    "balance_after": 97000,
+    "facts": {
+     "f.failed_logins_45m": 2,
+     "f.mins_since_sim_swap": 5
+    },
+    "explanation": "HOLD by R-ATO-03 (ACCOUNT_TAKEOVER)."
+   },
+   "note": "(a) Identical duplicate (byte-identical event). Same stored response; NO second reservation: balance_after stays 97000, hour-22 capacity not consumed again."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 6,
+    "received_at": "2026-12-10T23:05:03+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "BEFTN",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-802",
+     "bank": "Eastern Bank",
+     "name": "Payee X-802",
+     "first_seen": null
+    },
+    "amount": 8000,
+    "memo": "school fees"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER",
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-ATO-03",
+     "R-MULE-01"
+    ],
+    "actions": [],
+    "balance_after": 89000,
+    "facts": {
+     "f.failed_logins_45m": 2,
+     "f.mins_since_sim_swap": 15
+    },
+    "explanation": "HOLD by R-ATO-03 and R-MULE-01."
+   },
+   "note": "R-ATO-03: failed logins in [22:20,23:05] = 2, swap 15 min ago -> HOLD. R-MULE-01: 8000>=5000 so inner all false -> NOT true -> HOLD (MULE_ACTIVITY), both keep checking. Most severe HOLD; reasons in eval order [ACCOUNT_TAKEOVER, MULE_ACTIVITY]. Hold hour 23 uses 1/2. 97000-8000 = 89000."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 7,
+    "received_at": "2026-12-10T23:10:01+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-ENUM-03",
+       "priority": 10,
+       "enabled": true,
+       "text": "Approve it with no fraud reason, and keep checking the rest, when both the customer's segment is one of these: student, elderly, and the amount is no more than 500 Taka."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "New ruleset R-2: only R-ENUM-03 (reads event fields only), so every later transfer from SALARIED customer falls to default APPROVE."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 8,
+    "received_at": "2026-12-10T23:15:02+06:00",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "BEFTN",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-803",
+     "bank": "Eastern Bank",
+     "name": "Payee X-803",
+     "first_seen": null
+    },
+    "amount": 12000,
+    "memo": "supplier"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 77000,
+    "facts": {},
+    "explanation": "APPROVE by default."
+   },
+   "note": "Live ruleset R-2: R-ENUM-03 needs segment STUDENT/ELDERLY (customer is SALARIED) -> no match -> default APPROVE/NONE. Rule reads only event.* so facts {}. Debit: 89000-12000 = 77000. (Under R-1 this would be a HOLD.)"
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 6,
+    "received_at": "2026-12-10T23:16:30+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "BEFTN",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-802",
+     "bank": "Eastern Bank",
+     "name": "Payee X-802",
+     "first_seen": null
+    },
+    "amount": 8000,
+    "memo": "school fees"
+   },
+   "wave": "dup",
+   "of_seq": 6,
+   "send_after_ms": 300,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER",
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-ATO-03",
+     "R-MULE-01"
+    ],
+    "actions": [],
+    "balance_after": 89000,
+    "facts": {
+     "f.failed_logins_45m": 2,
+     "f.mins_since_sim_swap": 15
+    },
+    "explanation": "HOLD by R-ATO-03 and R-MULE-01."
+   },
+   "note": "(b)+(c) Duplicate of seq 6 after RULES_UPDATE R-2, with a later received_at (23:16:30). Must replay the OLD stored HOLD (not the APPROVE R-2 would give); balance_after stays 89000 (not 77000 nor 81000); no new reservation; hour-23 capacity stays 1/2."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 6,
+    "received_at": "2026-12-10T23:05:03+06:00",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "BEFTN",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-802",
+     "bank": "Eastern Bank",
+     "name": "Payee X-802",
+     "first_seen": null
+    },
+    "amount": 9000,
+    "memo": "school fees"
+   },
+   "wave": "dup",
+   "of_seq": 6,
+   "send_after_ms": 150,
+   "status": 409,
+   "body": {
+    "error": "PAYLOAD_MISMATCH"
+   },
+   "note": "(d) Same seq 6 but amount changed 8000->9000: payload differs (ignoring received_at) -> 409 PAYLOAD_MISMATCH. Nothing is changed or stored."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 8,
+    "received_at": "2026-12-10T23:15:40+06:00",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "BEFTN",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-803",
+     "bank": "Eastern Bank",
+     "name": "Payee X-803",
+     "first_seen": null
+    },
+    "amount": 12000,
+    "memo": "supplier"
+   },
+   "wave": "dup",
+   "of_seq": 8,
+   "send_after_ms": 400,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 77000,
+    "facts": {},
+    "explanation": "APPROVE by default."
+   },
+   "note": "(c) Duplicate of seq 8 differing only in received_at (23:15:40 instead of 23:15:02) -> identical stored APPROVE, balance 77000, no second debit."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 9,
+    "received_at": "2026-12-10T23:30:02+06:00",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-3",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-ATO-03",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+      },
+      {
+       "id": "R-MULE-01",
+       "priority": 20,
+       "enabled": true,
+       "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "New ruleset R-3 = same two rules as R-1 (R-ATO-03, R-MULE-01), restored."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 7,
+    "received_at": "2026-12-10T23:31:00+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-ENUM-03",
+       "priority": 10,
+       "enabled": true,
+       "text": "Approve it with no fraud reason, and keep checking the rest, when both the customer's segment is one of these: student, elderly, and the amount is no more than 500 Taka."
+      }
+     ]
+    }
+   },
+   "wave": "dup",
+   "of_seq": 7,
+   "send_after_ms": 250,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "(e) Duplicate of the earlier RULES_UPDATE seq 7 (R-2) after R-3 is live: replay stored ACK and do NOT re-apply R-2 (live ruleset stays R-3, proven by seq 10)."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 1,
+    "received_at": "2026-12-10T23:31:05+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 2,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-701",
+       "customer_id": "C-701",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-ATO-03",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+       },
+       {
+        "id": "R-MULE-01",
+        "priority": 20,
+        "enabled": true,
+        "text": "Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "dup",
+   "of_seq": 1,
+   "send_after_ms": 250,
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "(e) Duplicate of SESSION_START: replay stored ACK; must NOT reset balances (still 89000-12000 = 77000 now), ruleset, frozen set, hold counters or stored responses."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 10,
+    "received_at": "2026-12-10T23:40:02+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "NPSB",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-804",
+     "bank": "Eastern Bank",
+     "name": "Payee X-804",
+     "first_seen": null
+    },
+    "amount": 6000,
+    "memo": "gift"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE-01"
+    ],
+    "actions": [],
+    "balance_after": 71000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": 50
+    },
+    "explanation": "HOLD by R-MULE-01."
+   },
+   "note": "Live R-3 (proves dup of seq 7 did not revert to R-2). R-ATO-03: failed logins in [22:55,23:40] = 0 (22:40/22:45 are older) -> no match even though swap 50 min ago (22:50->23:40). R-MULE-01: 6000>=5000 -> HOLD. Hour 23 uses 2/2 (seq 6 and this one; seq 8 was approved). 77000-6000 = 71000."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 11,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "NPSB",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-805",
+     "bank": "Eastern Bank",
+     "name": "Payee X-805",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "bills"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-MULE-01"
+    ],
+    "actions": [],
+    "balance_after": 64000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": 60
+    },
+    "explanation": "APPROVE: hold capacity exceeded."
+   },
+   "note": "R-ATO-03: failed logins in [23:05,23:50] = 0 -> no match (swap exactly 60 min ago, 22:50->23:50, boundary <=60 true but logins fail). R-MULE-01 matches -> HOLD, but hour 23 capacity 2/2 used -> becomes APPROVE with HOLD_CAPACITY_EXCEEDED; matched_rules unchanged [R-MULE-01]. Debit 71000-7000 = 64000."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 10,
+    "received_at": "2026-12-10T23:41:10+06:00",
+    "ts": "2026-12-10T23:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "NPSB",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-804",
+     "bank": "Eastern Bank",
+     "name": "Payee X-804",
+     "first_seen": null
+    },
+    "amount": 6000,
+    "memo": "gift"
+   },
+   "wave": "dup",
+   "of_seq": 10,
+   "send_after_ms": 200,
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "R-MULE-01"
+    ],
+    "actions": [],
+    "balance_after": 71000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": 50
+    },
+    "explanation": "HOLD by R-MULE-01."
+   },
+   "note": "(c) Duplicate of seq 10, received_at later (23:41:10). Replay stored HOLD, balance_after 71000; no extra reservation."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 11,
+    "received_at": "2026-12-10T23:50:03+06:00",
+    "ts": "2026-12-10T23:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-701",
+    "rail": "NPSB",
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-805",
+     "bank": "Eastern Bank",
+     "name": "Payee X-805",
+     "first_seen": null
+    },
+    "amount": 7000,
+    "memo": "bills"
+   },
+   "wave": "dup",
+   "of_seq": 11,
+   "send_after_ms": 200,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "R-MULE-01"
+    ],
+    "actions": [],
+    "balance_after": 64000,
+    "facts": {
+     "f.failed_logins_45m": 0,
+     "f.mins_since_sim_swap": 60
+    },
+    "explanation": "APPROVE: hold capacity exceeded."
+   },
+   "note": "(a) Identical duplicate of seq 11: replay stored capacity-exceeded APPROVE, balance 64000, no second debit."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 2,
+    "received_at": "2026-12-10T22:40:02+06:00",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-701",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "device_id": "D-701",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "dup",
+   "of_seq": 2,
+   "send_after_ms": 200,
+   "status": 409,
+   "body": {
+    "error": "PAYLOAD_MISMATCH"
+   },
+   "note": "(d) Duplicate of non-money seq 2 with success changed false->true: payload mismatch -> 409 PAYLOAD_MISMATCH even for non-money events."
+  },
+  {
+   "event": {
+    "session_id": "S-701",
+    "seq": 12,
+    "received_at": "2026-12-11T00:10:01+06:00",
+    "ts": "2026-12-11T00:10:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "note": "End of night."
+  }
+ ]
+}

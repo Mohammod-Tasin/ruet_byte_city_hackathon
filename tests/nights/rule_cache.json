@@ -1,0 +1,352 @@
+{
+ "424744719d4a8554b322486e3511cc4f55590b73dca42e97590747cc2a34efb6": {
+  "when": {
+   "all": [
+    {
+     "fact": "f.mins_since_sim_swap",
+     "op": "lte",
+     "value": 60
+    },
+    {
+     "fact": "counterparty.is_new",
+     "op": "eq",
+     "value": true
+    },
+    {
+     "any": [
+      {
+       "fact": "event.amount",
+       "op": "gte",
+       "value": 50000
+      },
+      {
+       "fact": "f.out_count_10m",
+       "op": "gte",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  "then": {
+   "decision": "DECLINE",
+   "reason": "ACCOUNT_TAKEOVER",
+   "freeze": true
+  },
+  "stop": true
+ },
+ "ffe32ecfec7af5d5839235cc30b35c15b74a3630709ef97415bf00c8148e1dc6": {
+  "when": {
+   "all": [
+    {
+     "fact": "f.mins_since_sim_swap",
+     "op": "lte",
+     "value": 60
+    },
+    {
+     "fact": "counterparty.is_new",
+     "op": "eq",
+     "value": true
+    },
+    {
+     "any": [
+      {
+       "fact": "event.amount",
+       "op": "gte",
+       "value": 50000
+      },
+      {
+       "fact": "f.out_count_10m",
+       "op": "gte",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  "then": {
+   "decision": "DECLINE",
+   "reason": "ACCOUNT_TAKEOVER",
+   "freeze": true
+  },
+  "stop": true
+ },
+ "09e81f09f6d8e274c10ba544b487648833f60ffbd5d628362784a6a9d1ffa8bf": {
+  "when": {
+   "all": [
+    {
+     "fact": "f.failed_logins_45m",
+     "op": "gte",
+     "value": 2
+    },
+    {
+     "fact": "f.mins_since_sim_swap",
+     "op": "lte",
+     "value": 60
+    }
+   ]
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "ACCOUNT_TAKEOVER",
+   "freeze": false
+  },
+  "stop": false
+ },
+ "0628818c507d732aef9acdcccbea0e73889c50b04e086704387f974b9bef572f": {
+  "when": {
+   "not": {
+    "all": [
+     {
+      "fact": "event.amount",
+      "op": "lt",
+      "value": 5000
+     },
+     {
+      "fact": "event.rail",
+      "op": "eq",
+      "value": "NPSB"
+     }
+    ]
+   }
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ "2cd8daf5e9fe25bfc2d6c0cee6d98c7bb3877af961b848b36e79ca003ab9bed4": {
+  "when": {
+   "all": [
+    {
+     "fact": "event.memo",
+     "op": "is_missing",
+     "value": null
+    },
+    {
+     "fact": "event.amount",
+     "op": "gt",
+     "value": 20000
+    }
+   ]
+  },
+  "then": {
+   "decision": "DECLINE",
+   "reason": "SOCIAL_ENGINEERING_SCAM",
+   "freeze": false
+  },
+  "stop": true
+ },
+ "955e936ce560354fa433c8f937983471771ec79fa6cb06fa8cff9d19371cfbee": {
+  "when": {
+   "all": [
+    {
+     "fact": "event.customer.segment",
+     "op": "in",
+     "value": [
+      "STUDENT",
+      "ELDERLY"
+     ]
+    },
+    {
+     "fact": "event.amount",
+     "op": "lte",
+     "value": 500
+    }
+   ]
+  },
+  "then": {
+   "decision": "APPROVE",
+   "reason": "NONE",
+   "freeze": false
+  },
+  "stop": false
+ },
+ "4f71fbdea959e2ceff74ab6f4f58b924418c4026d8c87fe62cf6c4c9b0e188a1": {
+  "when": {
+   "all": [
+    {
+     "fact": "event.merchant.country",
+     "op": "not_in",
+     "value": [
+      "BD",
+      "IN"
+     ]
+    },
+    {
+     "fact": "event.entry_mode",
+     "op": "eq",
+     "value": "ONLINE"
+    },
+    {
+     "fact": "f.card_cnt_5m",
+     "op": "gte",
+     "value": 3
+    }
+   ]
+  },
+  "then": {
+   "decision": "DECLINE",
+   "reason": "CARD_TESTING",
+   "freeze": true
+  },
+  "stop": true
+ },
+ "a81cd676d962cbd5814814bb08dcf301f8e8b85928e27bb6dc786e306917bde4": {
+  "when": {
+   "fact": "event.memo",
+   "op": "contains_any",
+   "value": [
+    "বিকাশ",
+    "Cash"
+   ]
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "SOCIAL_ENGINEERING_SCAM",
+   "freeze": false
+  },
+  "stop": false
+ },
+ "2ab94393f44070fce41514690b8a20b12f04fab90170173af7992fe2eab63847": {
+  "when": {
+   "all": [
+    {
+     "fact": "counterparty.is_new",
+     "op": "eq",
+     "value": 1
+    },
+    {
+     "fact": "event.memo",
+     "op": "eq",
+     "value": "7000"
+    }
+   ]
+  },
+  "then": {
+   "decision": "DECLINE",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ "91471f407fa5f86be05b035a4aa83e6d3bf18b25c04738d91b610c1418063faf": {
+  "when": {
+   "fact": "undefined.risk_score",
+   "op": "gte",
+   "value": 80
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "ACCOUNT_TAKEOVER",
+   "freeze": false
+  },
+  "stop": false
+ },
+ "7b15ad426d1ff067b24a2a060f260ff728c9a55bfbfd7070e443af9aa5dd9f38": {
+  "when": {
+   "any": [
+    {
+     "all": [
+      {
+       "fact": "f.failed_logins_30m",
+       "op": "gte",
+       "value": 3
+      },
+      {
+       "fact": "account.balance",
+       "op": "lt",
+       "value": 1000
+      }
+     ]
+    },
+    {
+     "fact": "f.out_sum_60m",
+     "op": "gt",
+     "value": 200000
+    }
+   ]
+  },
+  "then": {
+   "decision": "DECLINE",
+   "reason": "ACCOUNT_TAKEOVER",
+   "freeze": true
+  },
+  "stop": true
+ },
+ "9fc1f30d8d934265d00207fa120219a9a59758cf980642b981eb14778756f353": {
+  "when": {
+   "all": [
+    {
+     "fact": "txn.hour",
+     "op": "lte",
+     "value": 5
+    },
+    {
+     "fact": "txn.geo_is_home",
+     "op": "eq",
+     "value": false
+    },
+    {
+     "fact": "f.out_count_15m",
+     "op": "lte",
+     "value": 2
+    }
+   ]
+  },
+  "then": {
+   "decision": "HOLD",
+   "reason": "DORMANT_REACTIVATION",
+   "freeze": false
+  },
+  "stop": false
+ },
+ "bcd49c2375ecadaad42a54c14041b51d6d4431aae6d454691ae06958f861fc7e": {
+  "when": {
+   "fact": "event.rail",
+   "op": "in",
+   "value": []
+  },
+  "then": {
+   "decision": "DECLINE",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false
+  },
+  "stop": false
+ },
+ "3ccf867fb71010f5581e058299cc13a3842e2ef3357bdefc143c412bb4fc5851": {
+  "when": {
+   "all": []
+  },
+  "then": {
+   "decision": "APPROVE",
+   "reason": "NONE",
+   "freeze": false
+  },
+  "stop": true
+ },
+ "a61bccc4aee6988d0fc80864f90ac75ca5280a6d1707ddb0d194a8a28d1312b0": {
+  "when": {
+   "all": [
+    {
+     "fact": "counterparty.confirmed_fraud",
+     "op": "eq",
+     "value": true
+    },
+    {
+     "fact": "counterparty.first_seen_days",
+     "op": "lte",
+     "value": 3
+    }
+   ]
+  },
+  "then": {
+   "decision": "DECLINE",
+   "reason": "MULE_ACTIVITY",
+   "freeze": true
+  },
+  "stop": true
+ }
+}

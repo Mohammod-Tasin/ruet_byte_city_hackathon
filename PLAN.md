@@ -51,3 +51,13 @@ POST /decide ─► main.py: parse JSON (else 400 MALFORMED_JSON)
 | 21:30 | Explanation video recorded |
 | 21:45 | Final merge, commit hash noted, workflow disabled |
 | 21:55 | Form submitted · 22:00–22:05 repo made public |
+
+## Task B checklist
+- [x] `get_fact(name, event, session)` base dispatch & never-raise contract (`MISSING` sentinel)
+- [x] `event.<dotted.path>` lookup (`None`/absent/list traversal → `MISSING`; `""`, `0`, `False` preserved)
+- [x] Built-in facts (RL §1.5): `account.balance`, `txn.hour`, `txn.geo_is_home`, `txn.amount_pct_of_monthly_avg`
+- [x] Counterparty built-in facts (RL §1.5): `counterparty.is_new`, `counterparty.first_seen_days`, `counterparty.confirmed_fraud`, `counterparty.mins_since_beneficiary_add`
+- [x] Unit tests for `event.<dotted.path>` and all 8 built-in facts (`tests/test_features.py`)
+- [ ] Table-driven history features `f.*` (all 49 RL §2 keywords, inclusive `[t - W, t]` windows, parameterized `{N}` templates)
+- [ ] Unit tests for all `f.*` features (window boundaries, key matching, `include_current`, empty defaults, missing keys)
+- [ ] Night 0 (`seq 6`) reference verification and feature edge-case tests (`tests/test_features.py`)

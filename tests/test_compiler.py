@@ -188,7 +188,7 @@ def _failover_env(monkeypatch, tmp_path, calls, bad):
     monkeypatch.setenv("LLM_PROVIDER", "gemini")
     monkeypatch.setenv("LLM_KEYS", "k1,k2")
     monkeypatch.setenv("LLM_MODELS", "m1,m2")
-    for v in ("LLM_FALLBACK_PROVIDER", "LLM_FALLBACK_KEY", "LLM_FALLBACK_MODEL", "LLM_FALLBACKS", "MISTRAL_KEY", "MISTRAL_MODEL"):
+    for v in ("LLM_FALLBACK_PROVIDER", "LLM_FALLBACK_KEY", "LLM_FALLBACK_MODEL", "LLM_FALLBACKS", "MISTRAL_KEY", "MISTRAL_MODEL", "CEREBRAS_KEY", "CEREBRAS_MODEL"):
         monkeypatch.delenv(v, raising=False)  # .env may define a fallback pair
     monkeypatch.setenv("COMPILE_CACHE_PATH", str(tmp_path / "c.json"))
     monkeypatch.setattr(compiler, "_mem", {})
@@ -237,9 +237,8 @@ def test_fallback_used_only_after_primary_exhausted(monkeypatch, tmp_path):
     calls = []
     c = _failover_env(monkeypatch, tmp_path, calls,
                       bad={(k, m) for k in ("k1", "k2") for m in ("m1", "m2")})
-    monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "meta")
-    monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
-    monkeypatch.setenv("LLM_FALLBACK_MODEL", "fm")
+    monkeypatch.setenv("LLM_FALLBACKS", "meta|fm|FK_ENV")
+    monkeypatch.setenv("FK_ENV", "fk")
     assert asyncio.run(c.compile_text("text"))["then"]["decision"] == "HOLD"
     assert calls == [("k1", "m1"), ("k2", "m1"), ("k1", "m2"), ("k2", "m2"), ("fk", "fm")]
     calls.clear()
@@ -250,7 +249,8 @@ def test_fallback_used_only_after_primary_exhausted(monkeypatch, tmp_path):
 def test_fallback_untouched_when_primary_works(monkeypatch, tmp_path):
     calls = []
     c = _failover_env(monkeypatch, tmp_path, calls, bad=set())
-    monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
+    monkeypatch.setenv("LLM_FALLBACKS", "meta|fm|FK_ENV")
+    monkeypatch.setenv("FK_ENV", "fk")
     asyncio.run(c.compile_text("text"))
     assert calls == [("k1", "m1")]
 
@@ -275,15 +275,45 @@ def test_freeze_coerced_on_non_decline():
     assert validate_compiled(case(L("a", "eq", 1), "DECLINE", "NONE", True, False))["then"]["freeze"] is True
 
 
-def test_402_cools_pair_down_and_mistral_order(monkeypatch, tmp_path):
+def test_cerebras_is_default_fallback_and_oai_entries(monkeypatch, tmp_path):
+    c = _failover_env(monkeypatch, tmp_path, [], bad=set())
+    monkeypatch.setenv("CEREBRAS_KEY", "ck")
+    pairs = c._config()
+    assert pairs[-1] == ("oai@https://api.cerebras.ai/v1", "ck", c.CEREBRAS_MODEL, 0)  # Gemini pairs -> Cerebras
+    assert not any(p[0] in ("mistral", "meta") for p in pairs)  # no Mistral/Meta in the default order
+    monkeypatch.setenv("LLM_FALLBACKS", "oai|https://x.test/v1/|mx|OAI_ENV,oai|https://y.test|my|UNSET_ENV")
+    monkeypatch.setenv("OAI_ENV", "ok")
+    assert c._config()[-1] == ("oai@https://x.test/v1", "ok", "mx", 0)  # explicit list replaces the default; unset key skipped
+    assert len(c._config()) == len(pairs)
+
+
+def test_oai_request_shape(monkeypatch):
+    import httpx
+    from app import compiler as c
+    seen = {}
+
+    class FakeClient:
+        async def post(self, url, headers=None, json=None):
+            seen.update(url=url, headers=headers, body=json)
+            return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]},
+                                  request=httpx.Request("POST", url))
+    monkeypatch.setattr(c, "_http", lambda: FakeClient())
+    monkeypatch.setattr(c, "_system_prompt", lambda: "p")
+    assert asyncio.run(c._call_llm("t", "oai@https://api.cerebras.ai/v1", "K", "gpt-oss-120b")) == "{}"
+    assert seen["url"] == "https://api.cerebras.ai/v1/chat/completions"
+    assert seen["headers"] == {"Authorization": "Bearer K"}
+    assert seen["body"]["temperature"] == 0 and seen["body"]["response_format"] == {"type": "json_object"}
+    assert seen["body"]["reasoning_effort"] == "low"
+    asyncio.run(c._call_llm("t", "oai@https://api.cerebras.ai/v1", "K", "qwen-3.8-27b"))
+    assert "reasoning_effort" not in seen["body"]
+
+
+def test_402_cools_pair_down(monkeypatch, tmp_path):
     import httpx
     calls = []
     c = _failover_env(monkeypatch, tmp_path, calls, bad=set())
-    monkeypatch.setenv("MISTRAL_KEY", "mk")
-    monkeypatch.setenv("MISTRAL_MODEL", "mm")
-    monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
-    monkeypatch.setenv("LLM_FALLBACK_MODEL", "fm")
-    assert [(p, m) for p, _, m, _ in c._config()][-2:] == [("mistral", "mm"), ("meta", "fm")]  # Gemini -> Mistral -> Meta
+    monkeypatch.setenv("LLM_FALLBACKS", "meta|fm|FK_ENV")
+    monkeypatch.setenv("FK_ENV", "fk")
 
     async def fake(text, prov, key, model):
         calls.append(key)
@@ -292,7 +322,7 @@ def test_402_cools_pair_down_and_mistral_order(monkeypatch, tmp_path):
         return _OK
     monkeypatch.setattr(c, "_call_llm", fake)
     asyncio.run(c.compile_text("t402"))
-    assert calls == ["k1", "k2", "k1", "k2", "mk", "fk"]  # one try each: 402 skips the pair, no repeat
+    assert calls == ["k1", "k2", "k1", "k2", "fk"]  # one try each: 402 skips the pair, no repeat
     calls.clear()
     asyncio.run(c.compile_text("t402b"))
     assert calls == ["fk"]  # all 402 pairs are cooling down

@@ -37,6 +37,8 @@ MIN_RETRY_S = 1.0  # retry only if at least this much budget remains
 DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-4.1-mini",
                   "gemini": "gemini-2.0-flash", "meta": "muse-spark-1.3",
                   "mistral": "mistral-small-2603"}
+CEREBRAS_URL = "https://api.cerebras.ai/v1"
+CEREBRAS_MODEL = "qwen-3.8-27b"
 # OpenAI-compatible chat/completions providers -> base URL (Meta: https://dev.meta.ai/docs/protocols/chat-completions)
 OPENAI_COMPAT = {"openai": "https://api.openai.com/v1", "meta": "https://api.meta.ai/v1",
                  "mistral": "https://api.mistral.ai/v1"}
@@ -197,15 +199,17 @@ def _config():
         raise CompileError("LLM_KEYS / LLM_API_KEY not set")
     models = _csv("LLM_MODELS", "LLM_MODEL") or [DEFAULT_MODELS[prov]]
     pairs = [(prov, k, m, i) for m in models for i, k in enumerate(keys)]
-    mkey = os.environ.get("MISTRAL_KEY", "").strip()  # Gemini pairs -> Mistral -> everything after
-    if mkey:
-        pairs.append(("mistral", mkey, os.environ.get("MISTRAL_MODEL", "").strip() or DEFAULT_MODELS["mistral"], 0))
     spec = os.environ.get("LLM_FALLBACKS", "").strip()
-    if not spec and os.environ.get("LLM_FALLBACK_KEY", "").strip():  # legacy single fallback
-        spec = "%s|%s|LLM_FALLBACK_KEY" % (os.environ.get("LLM_FALLBACK_PROVIDER", "meta").strip(),
-                                           os.environ.get("LLM_FALLBACK_MODEL", "").strip())
-    for item in spec.split(","):  # "provider|model|KEY_ENV_NAME", tried in listed order after the primary pairs
+    if not spec and os.environ.get("CEREBRAS_KEY", "").strip():  # default order: Gemini pairs -> Cerebras
+        spec = "oai|%s|%s|CEREBRAS_KEY" % (CEREBRAS_URL, os.environ.get("CEREBRAS_MODEL", "").strip() or CEREBRAS_MODEL)
+    for item in spec.split(","):
+        # "provider|model|KEY_ENV" or generic OpenAI-compatible "oai|<base_url>|<model>|KEY_ENV", tried in listed order
         parts = [x.strip() for x in item.split("|")]
+        if parts and parts[0].lower() == "oai" and len(parts) == 4 and parts[1].startswith("http"):
+            fkey = os.environ.get(parts[3], "").strip()
+            if fkey and parts[2]:
+                pairs.append(("oai@" + parts[1].rstrip("/"), fkey, parts[2], 0))
+            continue
         if len(parts) != 3 or not parts[0]:
             continue
         fprov, fmodel, keyenv = parts[0].lower(), parts[1], parts[2]
@@ -239,6 +243,15 @@ async def _call_llm(text: str, prov: str, key: str, model: str) -> str:
                                             {"role": "assistant", "content": "{"}]})
         r.raise_for_status()
         return "{" + "".join(b.get("text", "") for b in r.json()["content"])
+    if prov.startswith("oai@"):  # generic OpenAI-compatible endpoint: base URL is carried in the provider string
+        body = {"model": model, "temperature": 0, "response_format": {"type": "json_object"},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if "gpt-oss" in model:
+            body["reasoning_effort"] = "low"
+        r = await c.post(f"{prov[4:]}/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body)
+        r.raise_for_status()
+        c0 = r.json()["choices"][0]["message"]["content"]
+        return c0 if isinstance(c0, str) else ""
     if prov in OPENAI_COMPAT:
         body = {"model": model, "messages": [{"role": "system", "content": system},
                                              {"role": "user", "content": user}]}

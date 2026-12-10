@@ -31,9 +31,11 @@ TOTAL_BUDGET_S = 6.0
 MIN_RETRY_S = 1.0  # retry only if at least this much budget remains
 
 DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-4.1-mini",
-                  "gemini": "gemini-2.0-flash", "meta": "muse-spark-1.3"}
+                  "gemini": "gemini-2.0-flash", "meta": "muse-spark-1.3",
+                  "mistral": "mistral-small-2603"}
 # OpenAI-compatible chat/completions providers -> base URL (Meta: https://dev.meta.ai/docs/protocols/chat-completions)
-OPENAI_COMPAT = {"openai": "https://api.openai.com/v1", "meta": "https://api.meta.ai/v1"}
+OPENAI_COMPAT = {"openai": "https://api.openai.com/v1", "meta": "https://api.meta.ai/v1",
+                 "mistral": "https://api.mistral.ai/v1"}
 
 # ---------------------------------------------------------------- validation
 
@@ -191,14 +193,20 @@ def _config():
         raise CompileError("LLM_KEYS / LLM_API_KEY not set")
     models = _csv("LLM_MODELS", "LLM_MODEL") or [DEFAULT_MODELS[prov]]
     pairs = [(prov, k, m, i) for m in models for i, k in enumerate(keys)]
-    fkey = os.environ.get("LLM_FALLBACK_KEY", "").strip()
-    if fkey:
-        fprov = os.environ.get("LLM_FALLBACK_PROVIDER", "meta").strip().lower()
+    spec = os.environ.get("LLM_FALLBACKS", "").strip()
+    if not spec and os.environ.get("LLM_FALLBACK_KEY", "").strip():  # legacy single fallback
+        spec = "%s|%s|LLM_FALLBACK_KEY" % (os.environ.get("LLM_FALLBACK_PROVIDER", "meta").strip(),
+                                           os.environ.get("LLM_FALLBACK_MODEL", "").strip())
+    for item in spec.split(","):  # "provider|model|KEY_ENV_NAME", tried in listed order after the primary pairs
+        parts = [x.strip() for x in item.split("|")]
+        if len(parts) != 3 or not parts[0]:
+            continue
+        fprov, fmodel, keyenv = parts[0].lower(), parts[1], parts[2]
+        fkey = os.environ.get(keyenv, "").strip()
         if fprov not in DEFAULT_MODELS:
-            log.warning("ignoring unknown LLM_FALLBACK_PROVIDER %r", fprov)
-        else:
-            pairs.append((fprov, fkey, os.environ.get("LLM_FALLBACK_MODEL", "").strip()
-                          or DEFAULT_MODELS[fprov], 0))
+            log.warning("ignoring unknown fallback provider %r", fprov)
+        elif fkey:
+            pairs.append((fprov, fkey, fmodel or DEFAULT_MODELS[fprov], 0))
     return pairs
 
 
@@ -234,7 +242,10 @@ async def _call_llm(text: str, prov: str, key: str, model: str) -> str:
         r = await c.post(f"{OPENAI_COMPAT[prov]}/chat/completions",
                          headers={"Authorization": f"Bearer {key}"}, json=body)
         r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
+        c0 = r.json()["choices"][0]["message"]["content"]
+        if isinstance(c0, list):  # Mistral reasoning models may return typed chunks
+            c0 = "".join(b.get("text", "") for b in c0 if isinstance(b, dict) and b.get("type") == "text")
+        return c0
     r = await c.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                      headers={"x-goog-api-key": key},
                      json={"systemInstruction": {"parts": [{"text": system}]},

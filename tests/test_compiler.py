@@ -255,3 +255,16 @@ def test_fallback_untouched_when_primary_works(monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_FALLBACK_KEY", "fk")
     asyncio.run(c.compile_text("text"))
     assert calls == [("k1", "m1")]
+
+
+def test_fallbacks_list_order_and_env_keys(monkeypatch, tmp_path):
+    calls = []
+    c = _failover_env(monkeypatch, tmp_path, calls,
+                      bad={(k, m) for k in ("k1", "k2") for m in ("m1", "m2")} | {("mk", "mm")})
+    monkeypatch.setenv("LLM_FALLBACKS", "mistral|mm|MK_ENV,meta|fm|FK_ENV,gemini|x|UNSET_ENV")
+    monkeypatch.setenv("MK_ENV", "mk")
+    monkeypatch.setenv("FK_ENV", "fk")
+    assert asyncio.run(c.compile_text("text"))["then"]["decision"] == "HOLD"
+    assert calls[-2:] == [("mk", "mm"), ("fk", "fm")]  # listed order; entry with unset key skipped
+    assert ("mk", "mm") in [(k, m) for _, k, m, _ in c._config()]
+    assert [p for p, *_ in c._config()][-2:] == ["mistral", "meta"]

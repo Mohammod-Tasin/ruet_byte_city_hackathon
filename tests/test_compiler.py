@@ -7,7 +7,7 @@ import pytest
 
 from app.compiler import CompileError, compile_ruleset, compile_text, validate_compiled
 
-needs_key = pytest.mark.skipif(not os.environ.get("LLM_API_KEY"), reason="LLM_API_KEY not set")
+needs_key = pytest.mark.skipif(not (os.environ.get("LLM_API_KEY") or os.environ.get("LLM_KEYS")), reason="LLM_API_KEY not set")
 
 
 def L(fact, op, value=None):
@@ -163,6 +163,7 @@ RS = {"version": "R-x", "default": {"decision": "APPROVE", "reason": "NONE"}, "r
 
 def test_no_key_raises(monkeypatch):
     monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_KEYS", raising=False)
     rs = dict(RS, rules=[{"id": "A", "priority": 1, "enabled": True, "text": "x"}])
     with pytest.raises(CompileError):
         asyncio.run(compile_ruleset(rs))
@@ -173,3 +174,58 @@ def test_empty_ruleset_no_network(monkeypatch, rules):
     monkeypatch.setenv("LLM_API_KEY", "fake-key")
     r = asyncio.run(compile_ruleset(dict(RS, rules=rules)))
     assert r.version == "R-x" and r.default == RS["default"] and r.rules == []
+
+
+# ---- offline: multi-key / multi-model failover (no network) ----
+
+_OK = ('{"when":{"fact":"event.amount","op":"gte","value":5},'
+       '"then":{"decision":"HOLD","reason":"NONE","freeze":false},"stop":false}')
+
+
+def _failover_env(monkeypatch, tmp_path, calls, bad):
+    import httpx
+    from app import compiler
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("LLM_KEYS", "k1,k2")
+    monkeypatch.setenv("LLM_MODELS", "m1,m2")
+    monkeypatch.setenv("COMPILE_CACHE_PATH", str(tmp_path / "c.json"))
+    monkeypatch.setattr(compiler, "_mem", {})
+    monkeypatch.setattr(compiler, "_cache_loaded", False)
+    monkeypatch.setattr(compiler, "_exhausted", {})
+    monkeypatch.setattr(compiler, "_system_prompt", lambda: "p")
+
+    async def fake(text, prov, key, model):
+        calls.append((key, model))
+        if (key, model) in bad:
+            raise httpx.HTTPStatusError("x", request=httpx.Request("POST", "http://x"),
+                                        response=httpx.Response(429))
+        return _OK
+    monkeypatch.setattr(compiler, "_call_llm", fake)
+    return compiler
+
+
+def test_failover_skips_exhausted_pairs(monkeypatch, tmp_path):
+    calls = []
+    c = _failover_env(monkeypatch, tmp_path, calls, bad={("k1", "m1"), ("k2", "m1")})
+    assert asyncio.run(c.compile_text("text one"))["then"]["decision"] == "HOLD"
+    assert calls == [("k1", "m1"), ("k2", "m1"), ("k1", "m2")]  # best model, every key, then next model
+    calls.clear()
+    asyncio.run(c.compile_text("text two"))
+    assert calls == [("k1", "m2")]  # exhausted pairs remembered and skipped
+    calls.clear()
+    c._exhausted.clear()  # the 60 s window passed
+    asyncio.run(c.compile_text("text three"))
+    assert calls[0] == ("k1", "m1")
+
+
+def test_all_pairs_exhausted_raises_fast(monkeypatch, tmp_path):
+    calls = []
+    c = _failover_env(monkeypatch, tmp_path, calls,
+                      bad={(k, m) for k in ("k1", "k2") for m in ("m1", "m2")})
+    with pytest.raises(CompileError):
+        asyncio.run(c.compile_text("text"))
+    assert len(calls) == 4
+    calls.clear()
+    with pytest.raises(CompileError):
+        asyncio.run(c.compile_text("text again"))
+    assert calls == []

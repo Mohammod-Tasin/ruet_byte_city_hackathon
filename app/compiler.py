@@ -171,14 +171,24 @@ def _system_prompt() -> str:
     return _prompt
 
 
+def _csv(*names):
+    for n in names:
+        v = [x.strip() for x in os.environ.get(n, "").split(",") if x.strip()]
+        if v:
+            return list(dict.fromkeys(v))
+    return []
+
+
 def _config():
+    """-> (provider, [(key, model, key_index)]) in preference order: best model first, every key per model."""
     prov = os.environ.get("LLM_PROVIDER", "").strip().lower()
-    key = os.environ.get("LLM_API_KEY", "").strip()
     if prov not in DEFAULT_MODELS:
         raise CompileError(f"unknown or unset LLM_PROVIDER {prov!r}")
-    if not key:
-        raise CompileError("LLM_API_KEY not set")
-    return prov, key, os.environ.get("LLM_MODEL", "").strip() or DEFAULT_MODELS[prov]
+    keys = _csv("LLM_KEYS", "LLM_API_KEY")
+    if not keys:
+        raise CompileError("LLM_KEYS / LLM_API_KEY not set")
+    models = _csv("LLM_MODELS", "LLM_MODEL") or [DEFAULT_MODELS[prov]]
+    return prov, [(k, m, i) for m in models for i, k in enumerate(keys)]
 
 
 def _http() -> httpx.AsyncClient:
@@ -189,9 +199,8 @@ def _http() -> httpx.AsyncClient:
     return _client
 
 
-async def _call_llm(text: str) -> str:
-    """Return raw model text for the rule text."""
-    prov, key, model = _config()
+async def _call_llm(text: str, prov: str, key: str, model: str) -> str:
+    """Return raw model text for the rule text from one (key, model)."""
     system = _system_prompt()
     user = f"Rule text:\n{text}"
     c = _http()
@@ -224,41 +233,63 @@ async def _call_llm(text: str) -> str:
     return "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
 
 
+_exhausted: dict = {}  # (key, model) -> monotonic time until which the pair is skipped
+EXHAUSTED_FOR_S = 60.0
+FAILOVER_STATUS = {401, 403, 404, 429, 500, 502, 503, 504}
+
+
 async def compile_text(text: str, _deadline: float | None = None) -> dict:
-    """English rule text -> validated normalized body. Cached; one retry if time remains."""
+    """English rule text -> validated normalized body. Cached; fails over across (key, model) pairs."""
     _load_cache()
     h = hashlib.sha256(text.encode("utf-8")).hexdigest()
     if h in _mem:
         return copy.deepcopy(_mem[h])
-    _config()  # fail fast, before any network
+    prov, pairs = _config()  # fail fast, before any network
     _system_prompt()
     deadline = _deadline if _deadline is not None else time.monotonic() + TOTAL_BUDGET_S
-    last = "no attempt"
-    for attempt in (1, 2):
-        remaining = deadline - time.monotonic()
-        if attempt == 2 and remaining < MIN_RETRY_S:
+    last, fails, tried = "no attempt", {}, 0
+    while True:
+        now = time.monotonic()
+        remaining = deadline - now
+        if remaining < (MIN_RETRY_S if tried else 0.1):
             break
+        pair = next(((k, m, i) for k, m, i in pairs
+                     if _exhausted.get((k, m), 0) <= now and fails.get((k, m), 0) < 2), None)
+        if pair is None:
+            last = last if tried else "all (key, model) pairs exhausted"
+            break
+        key, model, idx = pair
+        tried += 1
         t0 = time.monotonic()
         try:
-            raw = await asyncio.wait_for(_call_llm(text),
+            raw = await asyncio.wait_for(_call_llm(text, prov, key, model),
                                          min(ATTEMPT_TIMEOUT_S, max(remaining, 0.1)))
             body = _parse(raw)
         except CompileError:
             raise
         except asyncio.TimeoutError:
-            last = "timeout"
+            last = f"timeout ({model})"
+            fails[(key, model)] = fails.get((key, model), 0) + 1
         except httpx.HTTPStatusError as e:
-            last = f"HTTP {e.response.status_code}"
+            code = e.response.status_code
+            last = f"HTTP {code} ({model}, key#{idx})"
+            if code in FAILOVER_STATUS:  # quota / overload / bad key: skip this pair for a while, go on now
+                _exhausted[(key, model)] = time.monotonic() + EXHAUSTED_FOR_S
+            else:
+                fails[(key, model)] = fails.get((key, model), 0) + 1
         except httpx.HTTPError as e:
-            last = f"http error {type(e).__name__}"
+            last = f"http error {type(e).__name__} ({model})"
+            fails[(key, model)] = fails.get((key, model), 0) + 1
         except (ValueError, KeyError, IndexError, TypeError) as e:
             last = f"invalid output: {e}"
+            fails[(key, model)] = fails.get((key, model), 0) + 1
         else:
-            log.info("compiled rule in %.2fs (attempt %d)", time.monotonic() - t0, attempt)
+            log.info("compiled rule via %s/%s key#%d in %.2fs (try %d)", prov, model, idx,
+                     time.monotonic() - t0, tried)
             _mem[h] = body
             _save_cache()
             return copy.deepcopy(body)
-        log.warning("compile attempt %d failed after %.2fs: %s", attempt, time.monotonic() - t0, last)
+        log.warning("compile try %d failed after %.2fs: %s", tried, time.monotonic() - t0, last)
     raise CompileError(f"rule compile failed: {last}")
 
 

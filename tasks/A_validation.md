@@ -50,3 +50,45 @@ bad enum, bad timestamp, non-positive amount, bool as int, first_seen null OK, m
 unknown session, unknown account, INTERNAL unknown counterparty). Then write tests/replay_night.py (Part 2).
 Edit only the files A owns. Run pytest, fix every failure, then show me the diff and commit on branch a.
 ```
+
+## Progress (Task A)
+
+### a-1-validation — DONE (2026-12-10)
+Branch `a-1-validation`. Files: `app/validate.py`, `tests/test_validate.py`.
+- [x] `validate(event, sessions)` returns the first problem as `(400, CODE)`, else `None`. Never raises.
+- [x] Envelope: `session_id` str, `seq` int >= 1 (bool rejected), `type` str, `ts`/`received_at` timestamps.
+- [x] Timestamps must be exactly `YYYY-MM-DDTHH:MM:SS+06:00` and a real date/time (`datetime.fromisoformat`
+      alone is not enough — `"2026-12-10 22:58:00"` is rejected).
+- [x] `MISSING_FIELD`: field absent OR value null.
+- [x] `INVALID_FIELD`: wrong type / impossible value — non-int or <= 0 `amount`, unknown enum
+      (`rail`, `entry_mode`, `verdict`, `segment`, `age_band`), bad timestamp, bool where int expected.
+- [x] `UNKNOWN_TYPE`: `type` not one of the 15 event types.
+- [x] `UNKNOWN_SESSION` / `UNKNOWN_ACCOUNT` (incl. INTERNAL `counterparty.account_id`) — implemented here
+      because the a-1 contract needs the session lookup; a-2 will cover them exhaustively.
+- [x] `counterparty.first_seen` key required, value may be null; `memo` optional and nullable.
+- [x] SESSION_START `config` validated (night_start/night_end, hold_capacity_per_hour, gap_timeout_ms,
+      accounts list, rules object). Rule contents are NOT validated (RL §1.1).
+- [x] Every rejected delivery of `tests/nights/night_8_validation_isolation.json` is a literal
+      regression case (deliveries 4, 8, 9, 12, 13, 14, 17, 18, 19, 20 + both raw-body cases).
+- [x] A 400 event does not take its seq turn: verified against the real sequencer — after a 400,
+      `next_seq` is unchanged, nothing is stored in `responses`, `history` is untouched, the balance
+      does not change, and a later valid event with the same seq is answered 200 (not 409 STALE_SEQ).
+- Evidence: `pytest tests/test_validate.py` -> **143 passed** (2026-12-10). Full suite on this
+  branch: **505 passed, 15 skipped, 8 failed** — all 8 failures are in `tests/test_sequencer.py`
+  (Tasin's file), see the note below.
+
+### Note for Tasin (a-1) — `tests/test_sequencer.py` needs updating
+Tasin's `tests/test_sequencer.py` uses placeholder values that the Problem Statement forbids, so a
+spec-compliant `validate()` now rejects them. **I did not edit that file (not mine).**
+Proof that the sequencer itself is unaffected: with `validate()` bypassed, all 8 of those tests pass
+(`pytest tests/test_sequencer.py -p novalidate_plugin` -> 8 passed).
+
+1. `start()` / `ev()` use `"ts": "t"`, `"received_at": "r"` / `"r0"`. Problem §7.2: timestamps are
+   always `YYYY-MM-DDTHH:MM:SS+06:00`. Please use real ones, e.g. `"2026-12-10T22:30:00+06:00"`.
+2. `start()`'s `config` has only `gap_timeout_ms`, `accounts`, `rules`. Problem §7.7 also requires
+   `night_start`, `night_end` and `hold_capacity_per_hour`. Please add them.
+3. `ev()` sends `type: "LOGIN"` with no `customer`/`device_id`/`geo`/`success`; Problem §7.3 requires
+   those for LOGIN. Either add them or use a type with no extra fields (`SESSION_END` needs nothing).
+Verified: with real timestamps + a complete `config` + a valid LOGIN body, `validate()` returns
+`None` for both events.
+Everything else in `tests/test_sequencer.py` is fine — the sequencer logic itself is unaffected.

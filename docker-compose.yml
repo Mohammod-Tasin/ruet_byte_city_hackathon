@@ -9,6 +9,7 @@ services:
     networks: [bytecity_net]
     mem_limit: 1g
     cpus: 1.5
+    volumes: ["./data:/app/data"]
 networks:
   bytecity_net:
     external: true

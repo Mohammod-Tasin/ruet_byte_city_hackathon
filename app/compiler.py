@@ -1,10 +1,299 @@
-from .models import CompiledRuleset
+"""English rule text -> validated condition tree, via an LLM (httpx, no SDKs)."""
+import asyncio
+import copy
+import hashlib
+import json
+import logging
+import os
+import re
+import tempfile
+import time
+from pathlib import Path
+
+import httpx
+
+from .models import CompiledRule, CompiledRuleset
+
+log = logging.getLogger("nightwatch.compiler")
 
 
 class CompileError(Exception):
     pass
 
 
+DECISIONS = {"APPROVE", "HOLD", "DECLINE"}
+REASONS = {"ACCOUNT_TAKEOVER", "MULE_ACTIVITY", "SOCIAL_ENGINEERING_SCAM", "CARD_TESTING",
+           "DORMANT_REACTIVATION", "NONE"}
+OPS = {"eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in", "contains_any", "is_missing"}
+MAX_DEPTH = 5
+ATTEMPT_TIMEOUT_S = 5.5
+TOTAL_BUDGET_S = 6.0
+MIN_RETRY_S = 1.0  # retry only if at least this much budget remains
+
+DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-4.1-mini",
+                  "gemini": "gemini-2.0-flash"}
+
+# ---------------------------------------------------------------- validation
+
+
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _cond(c, depth=0):
+    if not isinstance(c, dict):
+        raise ValueError("condition must be an object")
+    keys = set(c)
+    if keys == {"fact", "op", "value"} or keys == {"fact", "op"}:
+        fact, op, val = c["fact"], c["op"], c.get("value")
+        if not isinstance(fact, str) or not fact:
+            raise ValueError("fact must be a non-empty string")
+        if op not in OPS:
+            raise ValueError(f"bad op {op!r}")
+        if op in ("gt", "gte", "lt", "lte"):
+            if not _int(val):
+                raise ValueError(f"{op} needs an integer value")
+        elif op in ("in", "not_in"):
+            if not isinstance(val, list):
+                raise ValueError(f"{op} needs a list")
+        elif op == "contains_any":
+            if not isinstance(val, list) or not all(isinstance(x, str) for x in val):
+                raise ValueError("contains_any needs a list of strings")
+        elif op == "is_missing":
+            if val is not None:
+                raise ValueError("is_missing value must be null")
+        else:  # eq / neq
+            if val is not None and not isinstance(val, (str, int, bool)):
+                raise ValueError(f"{op} needs a scalar value")
+        if isinstance(val, list):
+            val = list(val)
+        return {"fact": fact, "op": op, "value": val}
+    if len(keys) == 1:
+        (k,) = keys
+        if k in ("all", "any"):
+            if depth + 1 > MAX_DEPTH:
+                raise ValueError("nesting too deep")
+            if not isinstance(c[k], list):  # empty list is valid (RL §1.3)
+                raise ValueError(f"{k} needs a list")
+            return {k: [_cond(x, depth + 1) for x in c[k]]}
+        if k == "not":
+            if depth + 1 > MAX_DEPTH:
+                raise ValueError("nesting too deep")
+            return {"not": _cond(c["not"], depth + 1)}
+    raise ValueError(f"invalid condition keys {sorted(keys)}")
+
+
+def validate_compiled(obj) -> dict:
+    """Validate and normalize an LLM rule body. Raises ValueError."""
+    if not isinstance(obj, dict) or set(obj) != {"when", "then", "stop"}:
+        raise ValueError("top-level keys must be exactly when, then, stop")
+    then = obj["then"]
+    if not isinstance(then, dict) or not {"decision", "reason"} <= set(then) \
+            or set(then) - {"decision", "reason", "freeze"}:
+        raise ValueError("then keys must be decision, reason, freeze")
+    if then["decision"] not in DECISIONS:
+        raise ValueError("bad decision")
+    if then["reason"] not in REASONS:
+        raise ValueError("bad reason")
+    freeze = then.get("freeze", False)
+    if not isinstance(freeze, bool):
+        raise ValueError("freeze must be bool")
+    if freeze and then["decision"] != "DECLINE":
+        raise ValueError("freeze only allowed with DECLINE")
+    if not isinstance(obj["stop"], bool):
+        raise ValueError("stop must be bool")
+    return {"when": _cond(obj["when"]),
+            "then": {"decision": then["decision"], "reason": then["reason"], "freeze": freeze},
+            "stop": obj["stop"]}
+
+
+def _parse(text: str) -> dict:
+    t = text.strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t, flags=re.I).strip()
+    return validate_compiled(json.loads(t))
+
+
+# ---------------------------------------------------------------- cache
+
+_mem: dict = {}
+_cache_loaded = False
+
+
+def _cache_path() -> str:
+    return os.environ.get("COMPILE_CACHE_PATH", "/app/data/compile_cache.json")
+
+
+def _load_cache():
+    global _cache_loaded
+    if _cache_loaded:
+        return
+    _cache_loaded = True
+    try:
+        with open(_cache_path(), encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict):
+            for k, v in d.items():
+                try:
+                    _mem.setdefault(k, validate_compiled(v))
+                except ValueError:
+                    pass
+    except Exception:
+        pass
+
+
+def _save_cache():
+    try:
+        p = _cache_path()
+        d = os.path.dirname(p) or "."
+        os.makedirs(d, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=d, suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(_mem, f)
+        os.replace(tmp, p)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------- LLM call
+
+_client = None
+_prompt = None
+
+
+def _system_prompt() -> str:
+    global _prompt
+    if _prompt is None:
+        try:
+            _prompt = Path(__file__).with_name("compiler_prompt.md").read_text(encoding="utf-8")
+        except OSError as e:
+            raise CompileError(f"compiler prompt unavailable: {type(e).__name__}")
+    return _prompt
+
+
+def _config():
+    prov = os.environ.get("LLM_PROVIDER", "").strip().lower()
+    key = os.environ.get("LLM_API_KEY", "").strip()
+    if prov not in DEFAULT_MODELS:
+        raise CompileError(f"unknown or unset LLM_PROVIDER {prov!r}")
+    if not key:
+        raise CompileError("LLM_API_KEY not set")
+    return prov, key, os.environ.get("LLM_MODEL", "").strip() or DEFAULT_MODELS[prov]
+
+
+def _http() -> httpx.AsyncClient:
+    global _client
+    if _client is None:
+        _client = httpx.AsyncClient(timeout=ATTEMPT_TIMEOUT_S)
+    return _client
+
+
+async def _call_llm(text: str) -> str:
+    """Return raw model text for the rule text."""
+    prov, key, model = _config()
+    system = _system_prompt()
+    user = f"Rule text:\n{text}"
+    c = _http()
+    if prov == "anthropic":
+        r = await c.post("https://api.anthropic.com/v1/messages",
+                         headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
+                         json={"model": model, "max_tokens": 1024, "temperature": 0,
+                               "system": system,
+                               "messages": [{"role": "user", "content": user},
+                                            {"role": "assistant", "content": "{"}]})
+        r.raise_for_status()
+        return "{" + "".join(b.get("text", "") for b in r.json()["content"])
+    if prov == "openai":
+        r = await c.post("https://api.openai.com/v1/chat/completions",
+                         headers={"Authorization": f"Bearer {key}"},
+                         json={"model": model, "temperature": 0,
+                               "response_format": {"type": "json_object"},
+                               "messages": [{"role": "system", "content": system},
+                                            {"role": "user", "content": user}]})
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]["content"]
+    r = await c.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                     headers={"x-goog-api-key": key},
+                     json={"systemInstruction": {"parts": [{"text": system}]},
+                           "contents": [{"role": "user", "parts": [{"text": user}]}],
+                           "generationConfig": {"temperature": 0,
+                                                "responseMimeType": "application/json"}})
+    r.raise_for_status()
+    return "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
+
+
+async def compile_text(text: str, _deadline: float | None = None) -> dict:
+    """English rule text -> validated normalized body. Cached; one retry if time remains."""
+    _load_cache()
+    h = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    if h in _mem:
+        return copy.deepcopy(_mem[h])
+    _config()  # fail fast, before any network
+    _system_prompt()
+    deadline = _deadline if _deadline is not None else time.monotonic() + TOTAL_BUDGET_S
+    last = "no attempt"
+    for attempt in (1, 2):
+        remaining = deadline - time.monotonic()
+        if attempt == 2 and remaining < MIN_RETRY_S:
+            break
+        t0 = time.monotonic()
+        try:
+            raw = await asyncio.wait_for(_call_llm(text),
+                                         min(ATTEMPT_TIMEOUT_S, max(remaining, 0.1)))
+            body = _parse(raw)
+        except CompileError:
+            raise
+        except asyncio.TimeoutError:
+            last = "timeout"
+        except httpx.HTTPStatusError as e:
+            last = f"HTTP {e.response.status_code}"
+        except httpx.HTTPError as e:
+            last = f"http error {type(e).__name__}"
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            last = f"invalid output: {e}"
+        else:
+            log.info("compiled rule in %.2fs (attempt %d)", time.monotonic() - t0, attempt)
+            _mem[h] = body
+            _save_cache()
+            return copy.deepcopy(body)
+        log.warning("compile attempt %d failed after %.2fs: %s", attempt, time.monotonic() - t0, last)
+    raise CompileError(f"rule compile failed: {last}")
+
+
+# ---------------------------------------------------------------- ruleset
+
+
+def _check_decision(d, what):
+    if not isinstance(d, dict) or d.get("decision") not in DECISIONS or d.get("reason") not in REASONS:
+        raise CompileError(f"invalid {what}")
+    return {"decision": d["decision"], "reason": d["reason"]}
+
+
 async def compile_ruleset(ruleset: dict) -> CompiledRuleset:
     """[Tasin] English ruleset -> CompiledRuleset. Raises CompileError."""
-    raise CompileError("not implemented")
+    start = time.monotonic()
+    if not isinstance(ruleset, dict) or not isinstance(ruleset.get("rules"), list):
+        raise CompileError("ruleset must be an object with a rules list")
+    default = _check_decision(ruleset.get("default"), "default")
+    metas = []
+    for r in ruleset["rules"]:
+        if not (isinstance(r, dict) and isinstance(r.get("id"), str) and _int(r.get("priority"))
+                and isinstance(r.get("text"), str)):
+            raise CompileError("rule needs id, integer priority, text")
+        if r.get("enabled") is True:
+            metas.append(r)
+    if metas:
+        _config()
+        _system_prompt()
+    deadline = start + TOTAL_BUDGET_S
+    try:
+        bodies = await asyncio.gather(*(compile_text(r["text"], deadline) for r in metas))
+    except CompileError:
+        raise
+    except Exception as e:  # defensive: never leak anything but the type
+        raise CompileError(f"compile failed: {type(e).__name__}")
+    rules = [CompiledRule(id=r["id"], priority=r["priority"], enabled=True,
+                          when=b["when"], then=b["then"], stop=b["stop"])
+             for r, b in zip(metas, bodies)]
+    rules.sort(key=lambda x: (x.priority, x.id))
+    log.info("compiled %d rules in %.2fs", len(rules), time.monotonic() - start)
+    return CompiledRuleset(version=str(ruleset.get("version", "")), default=default, rules=rules)

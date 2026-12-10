@@ -1,0 +1,175 @@
+import asyncio
+import copy
+import json
+import os
+
+import pytest
+
+from app.compiler import CompileError, compile_ruleset, compile_text, validate_compiled
+
+needs_key = pytest.mark.skipif(not os.environ.get("LLM_API_KEY"), reason="LLM_API_KEY not set")
+
+
+def L(fact, op, value=None):
+    d = {"fact": fact, "op": op}
+    if op != "is_missing":
+        d["value"] = value
+    return d
+
+
+def out(decision, reason, freeze, stop):
+    return {"decision": decision, "reason": reason, "freeze": freeze}, stop
+
+
+def case(when, decision, reason, freeze, stop):
+    return {"when": when, "then": {"decision": decision, "reason": reason, "freeze": freeze}, "stop": stop}
+
+
+def norm(x):
+    """Drop 'value' of is_missing leaves (ignored by the engine); keep everything else."""
+    if isinstance(x, dict):
+        if x.get("op") == "is_missing":
+            return {"fact": x["fact"], "op": "is_missing"}
+        return {k: norm(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [norm(i) for i in x]
+    return x
+
+
+def canon(x):
+    # json.dumps keeps 1 vs true distinct, list order preserved
+    return json.dumps(norm(x), sort_keys=True, ensure_ascii=False)
+
+
+@pytest.fixture(autouse=True)
+def _cache(tmp_path, monkeypatch):
+    monkeypatch.setenv("COMPILE_CACHE_PATH", str(tmp_path / "cache.json"))
+
+
+# ---------------------------------------------------------------- Night 0
+SIM_NEW = [
+    L("f.mins_since_sim_swap", "lte", 60),
+    L("counterparty.is_new", "eq", True),
+    {"any": [L("event.amount", "gte", 50000), L("f.out_count_10m", "gte", 1)]},
+]
+ATO02 = case({"all": SIM_NEW}, "DECLINE", "ACCOUNT_TAKEOVER", True, True)
+ATO03 = case(
+    {"all": [L("f.failed_logins_45m", "gte", 2), L("f.mins_since_sim_swap", "lte", 60)]},
+    "HOLD", "ACCOUNT_TAKEOVER", False, False)
+
+NIGHT0 = [
+    ("R1_ATO02", "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules.", ATO02),
+    ("R2_ATO02", "Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules.", ATO02),
+    ("R2_ATO03", "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest.", ATO03),
+]
+
+OUTPAY = "outgoing payments (transfers, MFS cash-outs, card payments or bill payments)"
+
+CASES = [
+    ("01_not_over_group",
+     'Hold it for the analysts as mule activity and keep checking the rest when it is not the case that both the amount is less than 5000 Taka and the transfer was sent by NPSB.',
+     case({"not": {"all": [L("event.amount", "lt", 5000), L("event.rail", "eq", "NPSB")]}}, "HOLD", "MULE_ACTIVITY", False, False)),
+    ("02_is_missing",
+     'If the memo is missing or null and the amount is more than 20000 Taka, decline it as a social engineering scam, and don\'t check any further rules.',
+     case({"all": [L("event.memo", "is_missing"), L("event.amount", "gt", 20000)]}, "DECLINE", "SOCIAL_ENGINEERING_SCAM", False, True)),
+    ("03_in_enum_approve",
+     'Approve it with no fraud reason, and keep checking the rest, when both the customer\'s segment is one of these: student, elderly, and the amount is no more than 500 Taka.',
+     case({"all": [L("event.customer.segment", "in", ["STUDENT", "ELDERLY"]), L("event.amount", "lte", 500)]}, "APPROVE", "NONE", False, False)),
+    ("04_not_in_freeze",
+     'Decline it as card testing and freeze the account, and don\'t check any further rules, when all of these hold: the merchant\'s country is none of these: "BD", "IN"; the card was used online; and the card has already had 3 or more card payments in the 5 minutes before this one.',
+     case({"all": [L("event.merchant.country", "not_in", ["BD", "IN"]), L("event.entry_mode", "eq", "ONLINE"), L("f.card_cnt_5m", "gte", 3)]}, "DECLINE", "CARD_TESTING", True, True)),
+    ("05_contains_any_bangla",
+     'Hold it as a social engineering scam and keep checking the rest if the memo contains any of these, ignoring case: "বিকাশ", "Cash".',
+     case(L("event.memo", "contains_any", ["বিকাশ", "Cash"]), "HOLD", "SOCIAL_ENGINEERING_SCAM", False, False)),
+    ("06_number_1_and_string_7000",
+     'Decline it as mule activity, and keep checking the rest, if both whether the payee is new equals the number 1 and the memo is equal to the string "7000".',
+     case({"all": [L("counterparty.is_new", "eq", 1), L("event.memo", "eq", "7000")]}, "DECLINE", "MULE_ACTIVITY", False, False)),
+    ("07_undefined_concept",
+     'Hold it as an account takeover and keep checking the rest when the customer\'s risk score is 80 or more.',
+     case(L("undefined.risk_score", "gte", 80), "HOLD", "ACCOUNT_TAKEOVER", False, False)),
+    ("08_nested_either_both",
+     'Decline it as an account takeover and freeze the account, and don\'t check any further rules, when either both the customer failed to log in 3 or more times in the 30 minutes before this event and the account balance is less than 1000 Taka, or the total amount of ' + OUTPAY + ' from the same account in the 60 minutes before this one is more than 200000 Taka.',
+     case({"any": [{"all": [L("f.failed_logins_30m", "gte", 3), L("account.balance", "lt", 1000)]}, L("f.out_sum_60m", "gt", 200000)]}, "DECLINE", "ACCOUNT_TAKEOVER", True, True)),
+    ("09_hold_lte_geo",
+     'Hold it for the analysts as a dormant reactivation and keep checking the rest if all of these: the hour in Dhaka is 5 or less; whether the event\'s place is exactly the customer\'s home place equals false; and the number of ' + OUTPAY + ' from the same account in the 15 minutes before this one is no more than 2.',
+     case({"all": [L("txn.hour", "lte", 5), L("txn.geo_is_home", "eq", False), L("f.out_count_15m", "lte", 2)]}, "HOLD", "DORMANT_REACTIVATION", False, False)),
+    ("10_empty_in",
+     'Decline it as mule activity, and keep checking the rest, if the transfer rail is one of an empty list of values, which is never true.',
+     case(L("event.rail", "in", []), "DECLINE", "MULE_ACTIVITY", False, False)),
+    ("11_empty_all",
+     'When all of an empty list of conditions are met, which is always true, approve it with no fraud reason and don\'t check any further rules.',
+     case({"all": []}, "APPROVE", "NONE", False, True)),
+    ("12_confirmed_fraud",
+     'Decline it as mule activity and freeze the account, and don\'t check any further rules, if both the payee has been confirmed by the analysts as a fraudster equals true and the customer first paid this payee 3 days ago or less.',
+     case({"all": [L("counterparty.confirmed_fraud", "eq", True), L("counterparty.first_seen_days", "lte", 3)]}, "DECLINE", "MULE_ACTIVITY", True, False)),
+]
+
+
+def _run(text):
+    return asyncio.run(compile_text(text))
+
+
+@needs_key
+@pytest.mark.parametrize("text,expected", [pytest.param(t, e, id=i) for i, t, e in NIGHT0])
+def test_night0(text, expected):
+    assert canon(_run(text)) == canon(expected)
+
+
+@needs_key
+@pytest.mark.parametrize("text,expected", [pytest.param(t, e, id=i) for i, t, e in CASES])
+def test_case(text, expected):
+    assert canon(_run(text)) == canon(expected)
+
+
+# ---------------------------------------------------------------- offline
+VALID = {"when": L("event.amount", "gte", 5), "then": {"decision": "DECLINE", "reason": "MULE_ACTIVITY", "freeze": True}, "stop": True}
+
+
+def bad(**kw):
+    d = copy.deepcopy(VALID)
+    d.update(kw)
+    return d
+
+
+def test_validate_ok():
+    assert validate_compiled(copy.deepcopy(VALID)) == VALID
+
+
+def test_validate_freeze_default_false():
+    b = copy.deepcopy(VALID)
+    del b["then"]["freeze"]
+    assert validate_compiled(b)["then"]["freeze"] is False
+
+
+@pytest.mark.parametrize("body", [
+    bad(extra=1),
+    bad(when={"fact": "a", "op": "gte", "value": 1, "junk": 2}),
+    bad(when={"fact": "a", "op": "between", "value": 1}),
+    bad(when=L("a", "gte", "7000")),
+    bad(when=L("a", "gte", True)),
+    bad(then={"decision": "APPROVE", "reason": "NONE", "freeze": True}),
+    bad(then={"decision": "HOLD", "reason": "NONE", "freeze": True}),
+    bad(then={"decision": "DECLINE", "reason": "FRAUDY", "freeze": False}),
+    bad(when=L("a", "eq", [1, 2])),
+    bad(when={"all": [{"all": [{"all": [{"all": [{"all": [{"all": [L("a", "eq", 1)]}]}]}]}]}]}),
+], ids=["extra_key", "leaf_extra_key", "bad_op", "str_gte", "bool_gte", "freeze_approve", "freeze_hold", "bad_reason", "list_eq", "nest_gt5"])
+def test_validate_rejects(body):
+    with pytest.raises(ValueError):  # validate_compiled raises ValueError
+        validate_compiled(body)
+
+
+RS = {"version": "R-x", "default": {"decision": "APPROVE", "reason": "NONE"}, "rules": []}
+
+
+def test_no_key_raises(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    rs = dict(RS, rules=[{"id": "A", "priority": 1, "enabled": True, "text": "x"}])
+    with pytest.raises(CompileError):
+        asyncio.run(compile_ruleset(rs))
+
+
+@pytest.mark.parametrize("rules", [[], [{"id": "A", "priority": 1, "enabled": False, "text": "x"}]], ids=["empty", "all_disabled"])
+def test_empty_ruleset_no_network(monkeypatch, rules):
+    monkeypatch.setenv("LLM_API_KEY", "fake-key")
+    r = asyncio.run(compile_ruleset(dict(RS, rules=rules)))
+    assert r.version == "R-x" and r.default == RS["default"] and r.rules == []

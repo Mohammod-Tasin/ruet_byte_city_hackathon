@@ -41,16 +41,32 @@ POST /decide ─► main.py: parse JSON (else 400 MALFORMED_JSON)
 | `compile_ruleset(ruleset)` | Tasin | `CompiledRuleset` or raises `CompileError` |
 | `submit(event)` | Tasin | `(status, body)` |
 
-## Timeline (BST)
-| Time | Milestone |
-|---|---|
-| 18:45 | Everyone has pulled, branches open, own module started |
-| 19:45 | First PR from each person, with unit tests |
-| 20:30 | All modules merged; Night 0 replay passes on live |
-| 21:15 | Edge cases + red-team fixes merged |
-| 21:30 | Explanation video recorded |
-| 21:45 | Final merge, commit hash noted, workflow disabled |
-| 21:55 | Form submitted · 22:00–22:05 repo made public |
+## Status (updated 10 Dec 2026, evening BST)
+
+### DONE
+- Pipeline complete: `validate` → `sequencer` → `compiler` / `bank.process` → `rules.evaluate` / `features.get_fact`
+  (`4980553`, `1b1d8c7`, `98e532`..`ca284e1`). Never returns HTTP 500 (junk / deeply nested JSON → 400 MALFORMED_JSON).
+- Replay evidence: Night 0 7/7 + 8 hand-computed nights 144/144 = **151/151**, via both `tests/replay_night.py`
+  (httpx against a local server) and `tests/replay_inprocess.py` (A's runner, in-process). Compile cache only, no live LLM calls.
+- `pytest -q` (live LLM tests off): **1855 passed, 34 skipped**. Red-team suites: features (741), rules (386 + 28), pipeline (29+).
+- LLM compiler: **Cerebras `qwen-3.8-27b` 30/30** on the live compile cases (Night 0 + 12 + 15 new; 1.3–3.8 s each) — `5a3ba31`.
+  Live tests run only with `RUN_LIVE_LLM=1`.
+- Resilient compile: a rule that cannot be compiled because of LLM quota / network failure becomes a pending rule and is
+  resolved at the next money-out event; 422 only on invalid output twice (`97df2e9`).
+- Failover order: Gemini pairs → Cerebras (generic OpenAI-compatible `oai|<base_url>|<model>|<KEY_ENV>`) (`dcb14da`);
+  Mistral / Meta are not in the default order (still usable via `LLM_FALLBACKS`).
+- Deploy: **manual** via `/opt/bytecity/deploy.sh` on the VPS, because the GitHub Actions SSH step fails.
+
+### REMAINS until 22:05 (no commits after 22:00)
+- [ ] README (architecture, how to run, AI tools used).
+- [ ] Final deploy (`/opt/bytecity/deploy.sh`) + final replay against the live URL.
+- [ ] Record the DEPLOYED commit hash.
+- [ ] Disable the GitHub workflow.
+- [ ] Explanation video.
+- [ ] Submission form.
+- [ ] Repo public between 22:00 and 22:05.
+- [ ] No commits after 22:00.
+- [ ] No VPS reboot and no Shikhor caddy recreate until 12 Dec 22:00.
 
 ## Task B checklist
 - [x] `get_fact(name, event, session)` base dispatch & never-raise contract (`MISSING` sentinel)

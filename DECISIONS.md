@@ -3,9 +3,9 @@
 Each line: question → what we do → status. Change only via Tasin.
 
 1. **Several matched rules, no stop: which decision wins?** → the most severe among matched rules:
-   DECLINE > HOLD > APPROVE. If no rule matched → `default.decision`. — *asked on Discord, pending*
+   DECLINE > HOLD > APPROVE. If no rule matched → `default.decision`. — *Confirmed by organizers on Discord 20:05: left to participant design.*
 2. **reason_codes with several matches** → reasons of matched rules in evaluation order, duplicates removed;
-   `NONE` dropped when any other reason is present; no match → `[default.reason]`. — *asked on Discord, pending*
+   `NONE` dropped when any other reason is present; no match → `[default.reason]`. — *Confirmed by organizers on Discord 20:05: left to participant design.*
 3. **Freeze** (problem §10.2 step 6): only if the FINAL decision is DECLINE and any matched rule with decision DECLINE has freeze.
 4. **Duplicate detection** compares the payload WITHOUT `received_at` (it is network-dependent). Same → replay stored
    response; different → 409 PAYLOAD_MISMATCH.

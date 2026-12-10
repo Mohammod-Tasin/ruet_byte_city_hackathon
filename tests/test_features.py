@@ -249,6 +249,13 @@ class TestEventDottedPaths:
             "txn.unknown",
             "counterparty.unknown",
             "undefined.risk_score",
+            "f.unknown_10m",
+            "f.out_count_5m",
+            "f.out_count_60m",
+            "f.out_sum_10m",
+            "f.out_sum_45m",
+            "f.failed_logins_15m",
+            "f.failed_logins_25m",
             None,
             123,
         ],
@@ -268,6 +275,7 @@ class TestEventDottedPaths:
         ev = make_event("TRANSFER")
         assert get_fact("account.balance", ev, bad_session) is MISSING
         assert get_fact("counterparty.mins_since_beneficiary_add", ev, bad_session) is MISSING
+        assert get_fact("f.out_count_10m", ev, bad_session) == 0
 
 
 # ==============================================================================
@@ -404,3 +412,497 @@ class TestBuiltinFacts:
 
         # Non-TRANSFER -> MISSING
         assert get_fact("counterparty.mins_since_beneficiary_add", make_event("MFS_CASHOUT"), s) is MISSING
+
+
+# ==============================================================================
+# 3. Exhaustive matrix over EVERY ONE of the 49 f.* features in RL §2
+# ==============================================================================
+
+
+def _build_feature_matrix() -> list[tuple]:
+    rows = []
+
+    def add(
+        kw: str,
+        win: int | None,
+        inc: bool,
+        empty_val: Any,
+        cur_ev: dict,
+        hist_match_fn,
+        hist_wrong_key_fn,
+        no_key_ev: dict,
+        one_hist_expected: Any,
+        with_cur_expected: Any,
+    ):
+        rows.append((
+            kw,
+            win,
+            inc,
+            empty_val,
+            cur_ev,
+            hist_match_fn,
+            hist_wrong_key_fn,
+            no_key_ev,
+            one_hist_expected,
+            with_cur_expected,
+        ))
+
+    # 1. f.agents_90m (distinct agent_id, MFS_CASHOUT, key=account_id, W=90, inc=True)
+    add(
+        "f.agents_90m", 90, True, 0,
+        make_event("MFS_CASHOUT", account_id="A-1", agent_id="AG-CUR"),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-1", agent_id="AG-PAST"),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-2", agent_id="AG-OTHER"),
+        make_event("LOGIN"),
+        1,
+        2,
+    )
+
+    # 2. f.bills_20m
+    add(
+        "f.bills_20m", 20, False, 0,
+        make_event("BILL_PAY", account_id="A-1"),
+        lambda ts: make_event("BILL_PAY", ts=ts, account_id="A-1"),
+        lambda ts: make_event("BILL_PAY", ts=ts, account_id="A-2"),
+        make_event("LOGIN"),
+        1, 1,
+    )
+
+    # 3-5, 8. Card counts: f.card_30m, f.card_cnt_5m, f.card_count_10m, f.card_txn_15m
+    for kw, win in [("f.card_30m", 30), ("f.card_cnt_5m", 5), ("f.card_count_10m", 10), ("f.card_txn_15m", 15)]:
+        add(
+            kw, win, False, 0,
+            make_event("CARD_TXN", card_id="CARD-1"),
+            lambda ts: make_event("CARD_TXN", ts=ts, card_id="CARD-1"),
+            lambda ts: make_event("CARD_TXN", ts=ts, card_id="CARD-2"),
+            make_event("TRANSFER"),
+            1, 1,
+        )
+
+    # 6. f.card_max_120m (inc=True, MISSING if none)
+    add(
+        "f.card_max_120m", 120, True, MISSING,
+        make_event("CARD_TXN", card_id="CARD-1", amount=9000),
+        lambda ts: make_event("CARD_TXN", ts=ts, card_id="CARD-1", amount=4000),
+        lambda ts: make_event("CARD_TXN", ts=ts, card_id="CARD-2", amount=99000),
+        make_event("TRANSFER"),
+        4000,
+        9000,
+    )
+
+    # 7. f.card_max_30m (inc=False, MISSING if none)
+    add(
+        "f.card_max_30m", 30, False, MISSING,
+        make_event("CARD_TXN", card_id="CARD-1", amount=9000),
+        lambda ts: make_event("CARD_TXN", ts=ts, card_id="CARD-1", amount=4000),
+        lambda ts: make_event("CARD_TXN", ts=ts, card_id="CARD-2", amount=99000),
+        make_event("TRANSFER"),
+        4000, 4000,
+    )
+
+    # 9. f.cash_count_60m (key=customer.id)
+    add(
+        "f.cash_count_60m", 60, False, 0,
+        make_event("MFS_CASHOUT", customer_id="C-1"),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, customer_id="C-1"),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, customer_id="C-2"),
+        make_event("SESSION_END"),
+        1, 1,
+    )
+
+    # 10. f.cash_max_45m (key=account_id, inc=False, MISSING if none)
+    add(
+        "f.cash_max_45m", 45, False, MISSING,
+        make_event("MFS_CASHOUT", account_id="A-1", amount=8000),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-1", amount=3500),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-2", amount=50000),
+        make_event("LOGIN"),
+        3500, 3500,
+    )
+
+    # 11. f.cashouts_10m (key=account_id)
+    add(
+        "f.cashouts_10m", 10, False, 0,
+        make_event("MFS_CASHOUT", account_id="A-1"),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-1"),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-2"),
+        make_event("LOGIN"),
+        1, 1,
+    )
+
+    # 12. f.cp_senders_30m (TRANSFER, key=counterparty.account_id, distinct account_id, inc=True)
+    add(
+        "f.cp_senders_30m", 30, True, 0,
+        make_event("TRANSFER", account_id="A-CUR", cp_account_id="X-9"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-PAST", cp_account_id="X-9"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-OTHER", cp_account_id="X-OTHER"),
+        make_event("CARD_TXN"),
+        1,
+        2,
+    )
+
+    # 13. f.cust_amt_60m (TRANSFER | LOGIN, key=customer.id, sum amount, inc=False)
+    add(
+        "f.cust_amt_60m", 60, False, 0,
+        make_event("TRANSFER", customer_id="C-1", amount=7000),
+        lambda ts: make_event("TRANSFER", ts=ts, customer_id="C-1", amount=2500),
+        lambda ts: make_event("TRANSFER", ts=ts, customer_id="C-2", amount=9000),
+        make_event("SESSION_END"),
+        2500, 2500,
+    )
+
+    # 14. f.dev_big_60m (TRANSFER | MFS_CASHOUT, key=device_id, amount >= 10000, inc=False)
+    add(
+        "f.dev_big_60m", 60, False, 0,
+        make_event("TRANSFER", device_id="DEV-1", amount=25000),
+        lambda ts: make_event("TRANSFER", ts=ts, device_id="DEV-1", amount=10000),
+        lambda ts: make_event("TRANSFER", ts=ts, device_id="DEV-2", amount=20000),
+        make_event("BILL_PAY"),
+        1, 1,
+    )
+
+    # 15. f.dev_fail_30m (LOGIN, key=device_id, success is False, inc=False)
+    add(
+        "f.dev_fail_30m", 30, False, 0,
+        make_event("LOGIN", device_id="DEV-1", success=False),
+        lambda ts: make_event("LOGIN", ts=ts, device_id="DEV-1", success=False),
+        lambda ts: make_event("LOGIN", ts=ts, device_id="DEV-2", success=False),
+        make_event("BILL_PAY"),
+        1, 1,
+    )
+
+    # 16. f.dev_people_60m (LOGIN | TRANSFER, key=device_id, distinct customer.id, inc=False)
+    add(
+        "f.dev_people_60m", 60, False, 0,
+        make_event("TRANSFER", device_id="DEV-1", customer_id="C-CUR"),
+        lambda ts: make_event("LOGIN", ts=ts, device_id="DEV-1", customer_id="C-PAST"),
+        lambda ts: make_event("LOGIN", ts=ts, device_id="DEV-2", customer_id="C-OTHER"),
+        make_event("BILL_PAY"),
+        1, 1,
+    )
+
+    # 17. f.devices_60m (LOGIN, key=customer.id, distinct device_id, inc=False)
+    add(
+        "f.devices_60m", 60, False, 0,
+        make_event("LOGIN", customer_id="C-1", device_id="DEV-CUR"),
+        lambda ts: make_event("LOGIN", ts=ts, customer_id="C-1", device_id="DEV-PAST"),
+        lambda ts: make_event("LOGIN", ts=ts, customer_id="C-2", device_id="DEV-OTHER"),
+        make_event("SESSION_END"),
+        1, 1,
+    )
+
+    # 18 & 19. f.failed_25m and f.failed_logins_{20,30,45,60}m
+    for kw, win in [
+        ("f.failed_25m", 25),
+        ("f.failed_logins_20m", 20),
+        ("f.failed_logins_30m", 30),
+        ("f.failed_logins_45m", 45),
+        ("f.failed_logins_60m", 60),
+    ]:
+        add(
+            kw, win, False, 0,
+            make_event("LOGIN", customer_id="C-1", success=False),
+            lambda ts: make_event("LOGIN", ts=ts, customer_id="C-1", success=False),
+            lambda ts: make_event("LOGIN", ts=ts, customer_id="C-2", success=False),
+            make_event("SESSION_END"),
+            1, 1,
+        )
+
+    # 20. f.last_memo
+    add(
+        "f.last_memo", None, False, MISSING,
+        make_event("TRANSFER", account_id="A-1", memo="cur-memo"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-1", memo="past-memo"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-2", memo="other-memo"),
+        make_event("LOGIN"),
+        "past-memo", "past-memo",
+    )
+
+    # 21. f.last_out_memo
+    add(
+        "f.last_out_memo", None, False, MISSING,
+        make_event("MFS_CASHOUT", account_id="A-1", memo="cur-memo"),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-1", memo="cash-memo"),
+        lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-2", memo="other-memo"),
+        make_event("LOGIN"),
+        "cash-memo", "cash-memo",
+    )
+
+    # 22. f.last_reset_method
+    add(
+        "f.last_reset_method", None, False, MISSING,
+        make_event("PASSWORD_RESET", customer_id="C-1", method="CALL_CENTER"),
+        lambda ts: make_event("PASSWORD_RESET", ts=ts, customer_id="C-1", method="SMS_OTP"),
+        lambda ts: make_event("PASSWORD_RESET", ts=ts, customer_id="C-2", method="APP"),
+        make_event("SESSION_END"),
+        "SMS_OTP", "SMS_OTP",
+    )
+
+    # 23-28. f.mins_since_*
+    add(
+        "f.mins_since_device_change", None, False, MISSING,
+        make_event("DEVICE_CHANGE", customer_id="C-1"),
+        lambda ts: make_event("DEVICE_CHANGE", ts=ts, customer_id="C-1"),
+        lambda ts: make_event("DEVICE_CHANGE", ts=ts, customer_id="C-2"),
+        make_event("SESSION_END"),
+        7, 7,
+    )
+    add(
+        "f.mins_since_fail", None, False, MISSING,
+        make_event("LOGIN", customer_id="C-1", success=False),
+        lambda ts: make_event("LOGIN", ts=ts, customer_id="C-1", success=False),
+        lambda ts: make_event("LOGIN", ts=ts, customer_id="C-2", success=False),
+        make_event("SESSION_END"),
+        7, 7,
+    )
+    add(
+        "f.mins_since_login", None, False, MISSING,
+        make_event("LOGIN", customer_id="C-1", success=True),
+        lambda ts: make_event("LOGIN", ts=ts, customer_id="C-1", success=True),
+        lambda ts: make_event("LOGIN", ts=ts, customer_id="C-2", success=True),
+        make_event("SESSION_END"),
+        7, 7,
+    )
+    add(
+        "f.mins_since_out", None, False, MISSING,
+        make_event("TRANSFER", account_id="A-1"),
+        lambda ts: make_event("BILL_PAY", ts=ts, account_id="A-1"),
+        lambda ts: make_event("BILL_PAY", ts=ts, account_id="A-2"),
+        make_event("LOGIN"),
+        7, 7,
+    )
+    add(
+        "f.mins_since_reset", None, False, MISSING,
+        make_event("PASSWORD_RESET", customer_id="C-1"),
+        lambda ts: make_event("PASSWORD_RESET", ts=ts, customer_id="C-1"),
+        lambda ts: make_event("PASSWORD_RESET", ts=ts, customer_id="C-2"),
+        make_event("SESSION_END"),
+        7, 7,
+    )
+    add(
+        "f.mins_since_sim_swap", None, False, MISSING,
+        make_event("SIM_SWAP", customer_id="C-1"),
+        lambda ts: make_event("SIM_SWAP", ts=ts, customer_id="C-1"),
+        lambda ts: make_event("SIM_SWAP", ts=ts, customer_id="C-2"),
+        make_event("SESSION_END"),
+        7, 7,
+    )
+
+    # 29. f.new_device
+    add(
+        "f.new_device", None, False, MISSING,
+        make_event("DEVICE_CHANGE", customer_id="C-1", new_device_id="DEV-CUR"),
+        lambda ts: make_event("DEVICE_CHANGE", ts=ts, customer_id="C-1", new_device_id="DEV-PAST"),
+        lambda ts: make_event("DEVICE_CHANGE", ts=ts, customer_id="C-2", new_device_id="DEV-OTHER"),
+        make_event("SESSION_END"),
+        "DEV-PAST", "DEV-PAST",
+    )
+
+    # 30 & 31. f.out_cnt_60m and f.out_count_{10,15,20,25,30}m
+    for kw, win in [
+        ("f.out_cnt_60m", 60),
+        ("f.out_count_10m", 10),
+        ("f.out_count_15m", 15),
+        ("f.out_count_20m", 20),
+        ("f.out_count_25m", 25),
+        ("f.out_count_30m", 30),
+    ]:
+        add(
+            kw, win, False, 0,
+            make_event("TRANSFER", account_id="A-1"),
+            lambda ts: make_event("CARD_TXN", ts=ts, account_id="A-1"),
+            lambda ts: make_event("CARD_TXN", ts=ts, account_id="A-2"),
+            make_event("LOGIN"),
+            1, 1,
+        )
+
+    # 32. f.out_new_sum_90m
+    add(
+        "f.out_new_sum_90m", 90, False, 0,
+        make_event("TRANSFER", account_id="A-1", amount=5000, first_seen=None),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-1", amount=3200, first_seen=None),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-2", amount=9900, first_seen=None),
+        make_event("LOGIN"),
+        3200, 3200,
+    )
+
+    # 33. f.out_sum_30m_inc (inc=True)
+    add(
+        "f.out_sum_30m_inc", 30, True, 0,
+        make_event("TRANSFER", account_id="A-1", amount=5000),
+        lambda ts: make_event("BILL_PAY", ts=ts, account_id="A-1", amount=2000),
+        lambda ts: make_event("BILL_PAY", ts=ts, account_id="A-2", amount=9000),
+        make_event("LOGIN"),
+        2000,
+        7000,
+    )
+
+    # 34. f.out_sum_{15,30,60,90}m
+    for kw, win in [
+        ("f.out_sum_15m", 15),
+        ("f.out_sum_30m", 30),
+        ("f.out_sum_60m", 60),
+        ("f.out_sum_90m", 90),
+    ]:
+        add(
+            kw, win, False, 0,
+            make_event("TRANSFER", account_id="A-1", amount=5000),
+            lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-1", amount=2000),
+            lambda ts: make_event("MFS_CASHOUT", ts=ts, account_id="A-2", amount=9000),
+            make_event("LOGIN"),
+            2000, 2000,
+        )
+
+    # 35. f.payers_60m (inc=False)
+    add(
+        "f.payers_60m", 60, False, 0,
+        make_event("TRANSFER", account_id="A-CUR", cp_account_id="X-9"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-PAST", cp_account_id="X-9"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-OTHER", cp_account_id="X-OTHER"),
+        make_event("CARD_TXN"),
+        1, 1,
+    )
+
+    # 36. f.senders_15m (inc=True)
+    add(
+        "f.senders_15m", 15, True, 0,
+        make_event("TRANSFER", account_id="A-CUR", cp_account_id="X-9"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-PAST", cp_account_id="X-9"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-OTHER", cp_account_id="X-OTHER"),
+        make_event("CARD_TXN"),
+        1, 2,
+    )
+
+    # 37. f.senders_to_cp_60m (inc=True)
+    add(
+        "f.senders_to_cp_60m", 60, True, 0,
+        make_event("TRANSFER", account_id="A-CUR", cp_account_id="X-9"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-PAST", cp_account_id="X-9"),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-OTHER", cp_account_id="X-OTHER"),
+        make_event("CARD_TXN"),
+        1, 2,
+    )
+
+    # 38. f.small_card_10m (amount <= 100, inc=False)
+    add(
+        "f.small_card_10m", 10, False, 0,
+        make_event("CARD_TXN", card_id="CARD-1", amount=50),
+        lambda ts: make_event("CARD_TXN", ts=ts, card_id="CARD-1", amount=100),
+        lambda ts: make_event("CARD_TXN", ts=ts, card_id="CARD-2", amount=50),
+        make_event("TRANSFER"),
+        1, 1,
+    )
+
+    # 39. f.tr_max_60m (inc=False, MISSING if none)
+    add(
+        "f.tr_max_60m", 60, False, MISSING,
+        make_event("TRANSFER", account_id="A-1", amount=15000),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-1", amount=6500),
+        lambda ts: make_event("TRANSFER", ts=ts, account_id="A-2", amount=99000),
+        make_event("LOGIN"),
+        6500, 6500,
+    )
+
+    return rows
+
+
+FEATURE_MATRIX = _build_feature_matrix()
+FEATURE_BY_ID = {row[0]: row for row in FEATURE_MATRIX}
+FEATURE_IDS = [row[0] for row in FEATURE_MATRIX]
+WINDOWED_FEATURE_IDS = [row[0] for row in FEATURE_MATRIX if row[1] is not None]
+
+
+def test_matrix_covers_all_49_keywords():
+    assert len(FEATURE_IDS) == 49
+    assert len(set(FEATURE_IDS)) == 49
+
+
+class TestAll49FeaturesSystematic:
+    @pytest.mark.parametrize("kw", FEATURE_IDS)
+    def test_empty_history_and_current_inclusion(self, kw):
+        _kw, _win, inc, empty_val, cur_ev, hist_match_fn, _wrong_fn, _no_key_ev, one_hist_exp, with_cur_exp = FEATURE_BY_ID[kw]
+
+        # Empty history with a non-qualifying current event carrying the same key
+        non_qual_cur = {
+            "type": "SALARY_CREDIT",
+            "ts": fmt_ts(BASE_TS),
+            "account_id": cur_ev.get("account_id", "A-1"),
+            "card_id": cur_ev.get("card_id", "CARD-1"),
+            "device_id": cur_ev.get("device_id", "DEV-1"),
+            "customer": cur_ev.get("customer", make_customer("C-1")),
+            "counterparty": cur_ev.get("counterparty", {"account_id": "X-9", "first_seen": None}),
+        }
+        empty_res = get_fact(kw, non_qual_cur, make_session(history=[]))
+        if empty_val is MISSING:
+            assert empty_res is MISSING
+        else:
+            assert empty_res == empty_val and type(empty_res) is int
+
+        # One matching past event (7m 45s ago -> floor = 7 for mins_since, or exact Wm ago for windowed)
+        past_ts = ts_ago(7, 45) if _win is None else ts_ago(_win, 0)
+        s_one = make_session(history=[hist_match_fn(past_ts)])
+
+        # With non-qualifying current event: only the 1 history event counts
+        res_non_qual = get_fact(kw, non_qual_cur, s_one)
+        assert res_non_qual == one_hist_exp
+
+        # With qualifying current event: counts current iff inc is True
+        res_qual = get_fact(kw, cur_ev, s_one)
+        assert res_qual == with_cur_exp
+        if not inc:
+            assert res_qual == one_hist_exp
+
+    @pytest.mark.parametrize("kw", FEATURE_IDS)
+    def test_missing_key_on_current_event_returns_missing(self, kw):
+        _kw, _win, _inc, _empty_val, _cur_ev, hist_match_fn, _wrong_fn, no_key_ev, *_ = FEATURE_BY_ID[kw]
+        s = make_session(history=[hist_match_fn(ts_ago(2, 0))])
+        assert get_fact(kw, no_key_ev, s) is MISSING
+
+    @pytest.mark.parametrize("kw", FEATURE_IDS)
+    def test_wrong_key_in_history_does_not_count(self, kw):
+        _kw, _win, _inc, empty_val, cur_ev, _match_fn, hist_wrong_key_fn, *_ = FEATURE_BY_ID[kw]
+        non_qual_cur = {
+            "type": "SALARY_CREDIT",
+            "ts": fmt_ts(BASE_TS),
+            "account_id": cur_ev.get("account_id", "A-1"),
+            "card_id": cur_ev.get("card_id", "CARD-1"),
+            "device_id": cur_ev.get("device_id", "DEV-1"),
+            "customer": cur_ev.get("customer", make_customer("C-1")),
+            "counterparty": cur_ev.get("counterparty", {"account_id": "X-9", "first_seen": None}),
+        }
+        s = make_session(history=[hist_wrong_key_fn(ts_ago(2, 0))])
+        res = get_fact(kw, non_qual_cur, s)
+        if empty_val is MISSING:
+            assert res is MISSING
+        else:
+            assert res == empty_val
+
+    @pytest.mark.parametrize("kw", WINDOWED_FEATURE_IDS)
+    def test_window_exact_boundaries(self, kw):
+        _kw, win, _inc, empty_val, cur_ev, hist_match_fn, *_ = FEATURE_BY_ID[kw]
+        non_qual_cur = {
+            "type": "SALARY_CREDIT",
+            "ts": fmt_ts(BASE_TS),
+            "account_id": cur_ev.get("account_id", "A-1"),
+            "card_id": cur_ev.get("card_id", "CARD-1"),
+            "device_id": cur_ev.get("device_id", "DEV-1"),
+            "customer": cur_ev.get("customer", make_customer("C-1")),
+            "counterparty": cur_ev.get("counterparty", {"account_id": "X-9", "first_seen": None}),
+        }
+
+        # 1) Exactly W minutes ago (t - W) -> INCLUDED
+        s_exact_low = make_session(history=[hist_match_fn(ts_ago(win, 0))])
+        res_in = get_fact(kw, non_qual_cur, s_exact_low)
+        assert res_in != empty_val
+
+        # 2) Exactly t (0 seconds ago) -> INCLUDED
+        s_exact_high = make_session(history=[hist_match_fn(ts_ago(0, 0))])
+        assert get_fact(kw, non_qual_cur, s_exact_high) == res_in
+
+        # 3) W minutes + 1 second ago (t - W - 1s) -> EXCLUDED
+        s_outside = make_session(history=[hist_match_fn(ts_ago(win, 1))])
+        res_out = get_fact(kw, non_qual_cur, s_outside)
+        if empty_val is MISSING:
+            assert res_out is MISSING
+        else:
+            assert res_out == empty_val

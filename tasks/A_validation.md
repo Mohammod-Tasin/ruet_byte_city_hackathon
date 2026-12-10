@@ -77,6 +77,44 @@ Branch `a-1-validation`. Files: `app/validate.py`, `tests/test_validate.py`.
   branch: **505 passed, 15 skipped, 8 failed** — all 8 failures are in `tests/test_sequencer.py`
   (Tasin's file), see the note below.
 
+### a-2-validation — covered by a-1 (2026-12-10)
+There is no separate a-2 branch. `tests/test_validate.py` (written in a-1) already covers every error
+code on every event type — the missing/null/wrong-type/bad-enum/bad-timestamp/≤0-amount/bool-as-int
+cases, `first_seen` null OK, `memo` absent OK, unknown type, unknown session, unknown account and
+INTERNAL unknown counterparty — and additionally replays the rejected deliveries of
+`tests/nights/night_8_validation_isolation.json` as literal regression cases (a-1 evidence: 143 passed).
+
+### a-3-replay — DONE (2026-12-10)
+Branch `a-3-replay`. Files: `tests/replay_night.py`, `tests/test_replay.py`.
+- [x] `tests/replay_night.py` replays every night fixture against the **real app in-process**
+      (`app.sequencer.submit`), no server needed; raw-string bodies go through FastAPI's
+      `TestClient` so `main.py` still produces `MALFORMED_JSON`.
+- [x] Optional `--url BASE` replays against a live base URL (e.g. `https://api.bitecity.shikhor.net`)
+      with a fresh random session-id suffix per run; optional positional argument selects one night file.
+- [x] Wave handling: `seq` (one at a time), `rej`, `raw`; `ooo` blocks are sent concurrently in the
+      wave's `order`; `gap` blocks are followed by the late copy of the seq they lost; `dup` copies are
+      sent after the event they repeat.
+- [x] One PASS/FAIL line per delivery (session, seq, type, wave, status, decision/reason or error code)
+      + a per-night summary + an overall TOTAL. Exit code 1 on any FAIL.
+- [x] Comparison follows §11: status/error code, decision, reason_codes, matched_rules, actions,
+      balance_after and every value inside `facts`.
+- [x] 14 deliveries note (not FAIL) that the response omits `facts`: pipeline steps 1–3 never reach the
+      rule engine, and §8.2 says such responses "may omit facts or send {}" while §11 grades only
+      fact VALUES. A missing `facts` key when the fixture expects real fact values is still a FAIL.
+- [x] Offline replay: the rule texts are pre-compiled in `tests/nights/rule_cache.json`; the runner
+      seeds `compiler._mem` from it (0 rule texts missing), so no LLM key and no network are needed.
+- [x] Evidence — in-process: `python tests/replay_night.py` ->
+      **151 passed, 0 failed, 151 deliveries (14 with notes)** across all 8 nights + `docs/Night_Watch_Night_0.json`.
+      Live: `python tests/replay_night.py --url https://api.bitecity.shikhor.net` -> **151 passed, 0 failed
+      (14 notes)**, identical to the in-process run.
+- [x] `pytest tests/test_replay.py` -> **13 passed** (comparison rules + wave scheduling + one
+      end-to-end in-process night). Deliberately non-overlapping with Tasin's `tests/test_replay_night.py`,
+      which drives its own httpx MockTransport and never exercises the real app.
+- [x] The runner was mutation-tested: breaking `bank.py` (step 3) and the sequencer's STALE_SEQ check
+      was both detected with precise diffs and exit code 1. Both files were restored — `app/` is
+      byte-identical to `main` (`git diff main --stat -- app/` is empty).
+- [x] No FAIL remains, so there is nothing to assign to B/C/Tasin from this task.
+
 ### Note for Tasin (a-1) — `tests/test_sequencer.py` needs updating
 Tasin's `tests/test_sequencer.py` uses placeholder values that the Problem Statement forbids, so a
 spec-compliant `validate()` now rejects them. **I did not edit that file (not mine).**

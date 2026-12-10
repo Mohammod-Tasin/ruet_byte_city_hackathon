@@ -68,7 +68,7 @@
    "session": "S-1602",
    "block": 0,
    "order": [
-    6,
+    5,
     4
    ],
    "stagger_ms": 30
@@ -84,7 +84,7 @@
    "kind": "seq",
    "session": "S-1602",
    "seqs": [
-    5
+    6
    ]
   },
   {
@@ -419,10 +419,10 @@
   {
    "event": {
     "session_id": "S-1602",
-    "seq": 6,
-    "received_at": "2026-12-10T23:18:02+06:00",
-    "ts": "2026-12-10T23:18:00+06:00",
-    "type": "LOGIN",
+    "seq": 5,
+    "received_at": "2026-12-10T23:10:04+06:00",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "type": "TRANSFER",
     "customer": {
      "id": "C-16021",
      "segment": "SALARIED",
@@ -432,9 +432,18 @@
      "account_age_days": 900,
      "last_active_days": 1
     },
+    "account_id": "A-16021",
+    "rail": "BEFTN",
     "device_id": "D-1602",
     "geo": "Dhaka",
-    "success": true
+    "counterparty": {
+     "account_id": "X-16025",
+     "bank": "Eastern Bank",
+     "name": "Payee X-16025",
+     "first_seen": null
+    },
+    "amount": 5000,
+    "memo": "rent"
    },
    "wave": "ooo",
    "block": 0,
@@ -512,10 +521,10 @@
   {
    "event": {
     "session_id": "S-1602",
-    "seq": 5,
-    "received_at": "2026-12-10T23:10:04+06:00",
-    "ts": "2026-12-10T23:10:00+06:00",
-    "type": "TRANSFER",
+    "seq": 6,
+    "received_at": "2026-12-10T23:18:02+06:00",
+    "ts": "2026-12-10T23:18:00+06:00",
+    "type": "LOGIN",
     "customer": {
      "id": "C-16021",
      "segment": "SALARIED",
@@ -525,18 +534,9 @@
      "account_age_days": 900,
      "last_active_days": 1
     },
-    "account_id": "A-16021",
-    "rail": "BEFTN",
     "device_id": "D-1602",
     "geo": "Dhaka",
-    "counterparty": {
-     "account_id": "X-16025",
-     "bank": "Eastern Bank",
-     "name": "Payee X-16025",
-     "first_seen": null
-    },
-    "amount": 5000,
-    "memo": "rent"
+    "success": true
    },
    "wave": "seq",
    "status": 200

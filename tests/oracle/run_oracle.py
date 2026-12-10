@@ -82,22 +82,6 @@ def fill(path):
     return p
 
 
-def split_sessions(p):
-    night = json.load(open(p, encoding="utf-8")); groups = {}; cur = None
-    for d in night["deliveries"]:
-        ev = d.get("event")
-        if isinstance(ev, dict) and isinstance(ev.get("session_id"), str): cur = ev["session_id"]
-        groups.setdefault(cur, []).append(d)
-    if len(groups) <= 1: return [p]
-    out = []
-    for sid, ds in groups.items():
-        n = dict(night, deliveries=ds,
-                 waves=[w for w in night.get("waves", []) if w.get("session") in (None, sid)])
-        sp = OUT / "split" / f"{Path(p).stem}.{sid}.json"; sp.parent.mkdir(exist_ok=True)
-        json.dump(n, open(sp, "w", encoding="utf-8")); out.append(sp)
-    return out
-
-
 async def main():
     paths = [fill(p) for p in sorted(glob.glob(str(NIGHTS / "*.json"))) if "sidecar" not in p]
     print("filled", len(paths))
@@ -105,9 +89,7 @@ async def main():
     R._ensure_compile_env(); R._seed_compile_cache()
     tr = R.InProcessTransport(); tot = bad = 0
     for p in paths:
-        rs = []
-        for sp in split_sessions(p):  # replay_inprocess.build_schedule keys ooo blocks by block only -> replay per session
-            rs += await R.replay_night(sp, tr, "or", verbose=False)
+        rs = await R.replay_night(p, tr, "or", verbose=False)
         fails = [r for r in rs if not r.passed]
         tot += len(rs); bad += len(fails)
         print(f"{p.name}: {len(rs)-len(fails)}/{len(rs)}")

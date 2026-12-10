@@ -235,6 +235,23 @@ def _seq_of(delivery: dict):
     return None
 
 
+def _sid_of(delivery: dict):
+    ev = delivery.get("event")
+    if isinstance(ev, dict) and isinstance(ev.get("session_id"), str):
+        return ev["session_id"]
+    return None
+
+
+def _dsid(d: dict):
+    """Session of a delivery: its event's session_id, else the `session` tag."""
+    return _sid_of(d) or d.get("session")
+
+
+def _ws_ok(w_session, sid) -> bool:
+    """A wave's `session` (None/absent = any) matches delivery session `sid`."""
+    return w_session is None or w_session == sid
+
+
 def build_schedule(night: dict) -> list[list[dict]]:
     """Group the deliveries into the batches they must be sent in.
 
@@ -243,29 +260,30 @@ def build_schedule(night: dict) -> list[list[dict]]:
 
     The schedule is driven by the per-delivery `wave`/`block` fields, and the
     top-level `waves` list supplies the send order inside an out-of-order
-    block and the stagger.
+    block and the stagger. Multi-session nights: everything is keyed by
+    (session_id, ...); a wave without a `session` key applies to any session.
     """
     deliveries = list(night.get("deliveries") or [])
     waves = [w for w in (night.get("waves") or []) if isinstance(w, dict)]
 
-    # ooo block -> send order of its seqs.
-    send_order: dict[int, list[int]] = {}
+    # (session|None, ooo block) -> send order of its seqs.
+    send_order: dict[tuple, list[int]] = {}
     for w in waves:
         if w.get("kind") == "ooo" and w.get("block") is not None:
-            send_order[w["block"]] = list(w.get("order") or [])
+            send_order[(w.get("session"), w["block"])] = list(w.get("order") or [])
 
-    # gap wave -> (lost seq, seqs sent while it is missing).
-    gap_waves = [(w.get("lost"), list(w.get("order") or []))
+    # gap wave -> (session, lost seq, seqs sent while it is missing).
+    gap_waves = [(w.get("session"), w.get("lost"), list(w.get("order") or []))
                  for w in waves if w.get("kind") == "gap"]
-    # seq of a late copy -> itself (it belongs to the gap that lost it).
-    late_seqs = {w.get("seq") for w in waves
+    # (session|None, seq) of a late copy (it belongs to the gap that lost it).
+    late_seqs = {(w.get("session"), w.get("seq")) for w in waves
                  if w.get("kind") == "late" and w.get("seq") is not None}
 
-    by_seq: dict[int, dict] = {}
+    by_seq: dict[tuple, dict] = {}
     for d in deliveries:
         s = _seq_of(d)
         if s is not None:
-            by_seq.setdefault(s, d)
+            by_seq.setdefault((_dsid(d), s), d)
 
     batches: list[list[dict]] = []
     emitted: set[int] = set()          # ids of deliveries already scheduled
@@ -278,17 +296,23 @@ def build_schedule(night: dict) -> list[list[dict]]:
         block = d.get("block")
 
         if wave == "ooo" and block is not None:
+            # One concurrent batch per block id, across adjacent sessions.
             group = []
             while i < len(deliveries) and deliveries[i].get("wave") == "ooo" \
                     and deliveries[i].get("block") == block:
                 group.append(deliveries[i])
                 emitted.add(id(deliveries[i]))
                 i += 1
-            order = send_order.get(block)
-            if order:
-                g = {_seq_of(x): x for x in group}
-                group = [g[s] for s in order if s in g]
-            batches.append(group)
+            sids = list(dict.fromkeys(_dsid(x) for x in group))
+            ordered = []
+            for sid in sids:
+                part = [x for x in group if _dsid(x) == sid]
+                order = send_order.get((sid, block)) or send_order.get((None, block))
+                if order:
+                    g = {_seq_of(x): x for x in part}
+                    part = [g[s] for s in order if s in g]
+                ordered += part
+            batches.append(ordered)
             continue
 
         if wave == "gap":
@@ -299,15 +323,23 @@ def build_schedule(night: dict) -> list[list[dict]]:
                 i += 1
             batches.append(group)
             # The late copy of the seq this block lost follows the block.
-            for lost, order in gap_waves:
-                if lost is None or lost not in late_seqs:
+            gsids = {_dsid(x) for x in group}
+            gseqs = {(_dsid(x), _seq_of(x)) for x in group}
+            for wsid, lost, order in gap_waves:
+                if lost is None or not order:
                     continue
-                if not order or _seq_of(group[0]) not in order:
-                    continue
-                ld = by_seq.get(lost)
-                if ld is not None and id(ld) not in placed_late:
-                    placed_late.add(id(ld))
-                    batches.append([ld])
+                for sid in gsids:
+                    if not _ws_ok(wsid, sid):
+                        continue
+                    if not any((sid, s) in gseqs for s in order):
+                        continue
+                    if (wsid, lost) not in late_seqs and (None, lost) not in late_seqs \
+                            and (sid, lost) not in late_seqs:
+                        continue
+                    ld = by_seq.get((sid, lost))
+                    if ld is not None and id(ld) not in placed_late:
+                        placed_late.add(id(ld))
+                        batches.append([ld])
             continue
 
         if wave == "late":
@@ -342,7 +374,8 @@ def _interleave_dups(batches: list[list[dict]]) -> list[list[dict]]:
         still: list[list[dict]] = []
         for d in pending_dups:
             orig = d[0].get("of_seq")
-            if orig is not None and any(_seq_of(x) == orig for x in b):
+            dsid = _dsid(d[0])
+            if orig is not None and any(_seq_of(x) == orig and _dsid(x) == dsid for x in b):
                 out.append(d)
             else:
                 still.append(d)

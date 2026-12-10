@@ -438,9 +438,14 @@
    },
    "wave": "gap",
    "lost": 5,
-   "status": 409,
+   "status": 200,
    "body": {
-    "error": "STALE_SEQ"
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
    }
   },
   {

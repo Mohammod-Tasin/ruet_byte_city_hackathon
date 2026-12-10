@@ -213,7 +213,7 @@ def main():
     b = fill(base(1602, [R_MULE], cap=2), 12); b.tr(5, 40, 5000, "BEFTN"); b.verdict(8, 64, 5, "LEGIT")
     night("g16", "Night g16: out-of-order, 2 sessions, RULES_UPDATE/verdict inside ooo", "ooo blocks containing RULES_UPDATE and ANALYST_VERDICT, two sessions interleaved.",
           [(a, [("s", [1, 2, 3]), ("ooo", [5, 4], 50), ("s", [6]), ("ooo", [9, 8, 7], 80), ("ooo", [11, 10], 100), ("s", [12, 13, 14])]),
-           (b, [("s", [1, 2, 3]), ("ooo", [6, 4], 30), ("s", [5]), ("ooo", [9, 8, 7], 70), ("s", [10, 11, 12])])], [R_ATO, R_MULE, R_ENUM])
+           (b, [("s", [1, 2, 3]), ("ooo", [5, 4], 30), ("s", [6]), ("ooo", [9, 8, 7], 70), ("s", [10, 11, 12])])], [R_ATO, R_MULE, R_ENUM])
     # g17 lost seqs + late copies, 1 session
     s = fill(base(1701, [R_ATO, R_MULE, R_FRZ], cap=2), 15)
     night("g17", "Night g17: lost seqs + late copies", "Lost 4, lost 9+10 (consecutive), lost 13; late copies >= 5.5 s later -> 409 STALE_SEQ.",
